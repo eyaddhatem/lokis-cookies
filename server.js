@@ -21,7 +21,7 @@ const CFG = {
   host: process.env.HOST || "0.0.0.0",
   dataDir: path.resolve(process.env.DATA_DIR || path.join(__dirname, "data")),
   adminPassword: process.env.ADMIN_PASSWORD || "",
-  trustProxy: process.env.TRUST_PROXY === "1",
+  trustProxy: process.env.TRUST_PROXY === "1" || !!process.env.VERCEL, // Vercel always sits behind its own proxy
   notifyWebhook: process.env.NOTIFY_WEBHOOK_URL || "",
   resendKey: process.env.RESEND_API_KEY || "",
   notifyEmail: process.env.NOTIFY_EMAIL || "",
@@ -112,7 +112,11 @@ class Store {
     return p;
   }
 }
-if (!REDIS) fs.mkdirSync(CFG.dataDir, { recursive: true });
+const SERVERLESS = !!process.env.VERCEL; // Vercel runs many short-lived copies of the server
+if (!REDIS) {
+  try { fs.mkdirSync(CFG.dataDir, { recursive: true }); }
+  catch (e) { console.error(`Can't create the data folder (${e.code}). On Vercel, set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN.`); }
+}
 const orders = new Store("orders");
 const messages = new Store("messages");
 
@@ -134,6 +138,13 @@ function clientIp(req) {
 }
 async function readJson(req, limit = 20_000) {
   if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) throw new HttpError(415, "Send JSON.");
+  if (SERVERLESS && "body" in req) { // Vercel may have read the body already
+    if (+req.headers["content-length"] > limit) throw new HttpError(413, "Request too large.");
+    let v; try { v = req.body; } catch { throw new HttpError(400, "Invalid JSON."); }
+    if (typeof v === "string") { try { v = JSON.parse(v); } catch { throw new HttpError(400, "Invalid JSON."); } }
+    if (!v || typeof v !== "object" || Array.isArray(v) || Buffer.isBuffer(v)) throw new HttpError(400, "Invalid JSON.");
+    return v;
+  }
   let size = 0; const chunks = [];
   for await (const c of req) { size += c.length; if (size > limit) throw new HttpError(413, "Request too large."); chunks.push(c); }
   try { const v = JSON.parse(Buffer.concat(chunks).toString("utf8")); if (!v || typeof v !== "object" || Array.isArray(v)) throw 0; return v; }
@@ -215,7 +226,7 @@ function notify(kind, record) {
   const jobs = [];
   if (CFG.notifyWebhook) jobs.push(fetch(CFG.notifyWebhook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, content: text, kind, record }) }));
   if (CFG.resendKey && CFG.notifyEmail) jobs.push(fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + CFG.resendKey, "Content-Type": "application/json" }, body: JSON.stringify({ from: CFG.mailFrom, to: CFG.notifyEmail.split(",").map(s => s.trim()), subject, text, ...(kind === "message" && EMAIL_RE.test(record.contact) ? { reply_to: record.contact } : {}) }) }));
-  Promise.allSettled(jobs.map(j => j.then(r => { if (!r.ok) throw new Error("HTTP " + r.status); }))).then(rs => rs.forEach(r => r.status === "rejected" && console.warn(`[notify] ${kind} failed:`, r.reason?.message)));
+  return Promise.allSettled(jobs.map(j => j.then(r => { if (!r.ok) throw new Error("HTTP " + r.status); }))).then(rs => rs.forEach(r => r.status === "rejected" && console.warn(`[notify] ${kind} failed:`, r.reason?.message)));
 }
 
 /* ---------- public API ---------- */
@@ -261,7 +272,8 @@ async function createOrder(req) {
     list.push(o); return o;
   });
   console.log(`[order] ${record.number} ${egp(record.totalMinor)} from ${name}`);
-  notify("order", record);
+  const sent = notify("order", record);
+  if (SERVERLESS) await sent; // a serverless copy may stop as soon as it replies
   return { ok: true, order: publicOrder(record) };
 }
 const publicOrder = o => ({ number: o.number, createdAt: o.createdAt, status: o.status, customer: { name: o.customer.name, phone: o.customer.phone }, delivery: o.delivery, items: o.items, subtotalMinor: o.subtotalMinor, deliveryMinor: o.deliveryMinor, totalMinor: o.totalMinor, payment: o.payment, paymentLabel: o.paymentLabel, notes: o.notes });
@@ -283,19 +295,27 @@ async function createMessage(req) {
   if (Object.keys(errors).length) throw new HttpError(422, "Please check the highlighted fields.", { errors });
   const rec = await messages.update(list => { const m = { id: crypto.randomUUID(), createdAt: new Date().toISOString(), name, contact: phone || contact, topic, message, read: false }; list.push(m); return m; });
   console.log(`[message] from ${name}: ${topic}`);
-  notify("message", rec);
+  const sent = notify("message", rec);
+  if (SERVERLESS) await sent;
   return { ok: true };
 }
 
 /* ---------- admin ---------- */
-const sessions = new Map(); // token -> expires
+/* Signed session cookie: "<expiry>.<hmac>". Needs no server memory, so it works when every request
+   may hit a different copy of the server (Vercel). Changing ADMIN_PASSWORD signs everyone out. */
+const sessionKey = () => crypto.createHash("sha256").update("lk-session:" + CFG.adminPassword).digest();
+const signSession = exp => exp + "." + crypto.createHmac("sha256", sessionKey()).update(String(exp)).digest("base64url");
+function validSession(t) {
+  const m = /^(\d{10,16})\.([\w-]{43})$/.exec(t || ""); if (!m || +m[1] < Date.now()) return false;
+  const a = Buffer.from(signSession(+m[1])), b = Buffer.from(t);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 const SESSION_MS = 12 * 3600_000;
 function cookie(req, name) { const m = (req.headers.cookie || "").match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)")); return m ? m[1] : null; }
 function isSecure(req) { return req.socket.encrypted || (CFG.trustProxy && req.headers["x-forwarded-proto"] === "https"); }
 function requireAdmin(req) {
   if (!CFG.adminPassword) throw new HttpError(503, "Admin is turned off. Set ADMIN_PASSWORD and restart the server.");
-  const t = cookie(req, "lk_admin"), exp = t && sessions.get(t);
-  if (!exp || exp < Date.now()) { if (t) sessions.delete(t); throw new HttpError(401, "Please sign in."); }
+  if (!validSession(cookie(req, "lk_admin"))) throw new HttpError(401, "Please sign in.");
 }
 async function adminLogin(req, res) {
   checkOrigin(req);
@@ -305,8 +325,7 @@ async function adminLogin(req, res) {
   const a = crypto.createHash("sha256").update(String(b.password || "")).digest();
   const e = crypto.createHash("sha256").update(CFG.adminPassword).digest();
   if (!crypto.timingSafeEqual(a, e)) throw new HttpError(401, "Wrong password.");
-  const token = crypto.randomBytes(32).toString("base64url");
-  sessions.set(token, Date.now() + SESSION_MS);
+  const token = signSession(Date.now() + SESSION_MS);
   send(res, 200, { ok: true }, { "Set-Cookie": `lk_admin=${token}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=${SESSION_MS / 1000}${isSecure(req) ? "; Secure" : ""}` });
 }
 const STATUSES = ["new", "confirmed", "baking", "out-for-delivery", "delivered", "cancelled"];
@@ -319,7 +338,7 @@ async function api(req, res, url) {
   if (p === "/api/contact" && m === "POST") return send(res, 201, await createMessage(req));
 
   if (p === "/api/admin/login" && m === "POST") return adminLogin(req, res);
-  if (p === "/api/admin/logout" && m === "POST") { sessions.delete(cookie(req, "lk_admin")); return send(res, 200, { ok: true }, { "Set-Cookie": "lk_admin=; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=0" }); }
+  if (p === "/api/admin/logout" && m === "POST") { return send(res, 200, { ok: true }, { "Set-Cookie": "lk_admin=; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=0" }); }
   if (p.startsWith("/api/admin/")) {
     requireAdmin(req);
     if (m !== "GET") checkOrigin(req);
@@ -361,8 +380,9 @@ async function serveStatic(req, res, url) {
 }
 
 /* ---------- server ---------- */
-const server = http.createServer(async (req, res) => {
+async function handler(req, res) {
   const url = new URL(req.url, "http://x");
+  if (SERVERLESS) { orders.cache = null; messages.cache = null; } // another copy may have saved since
   try {
     if (url.pathname.startsWith("/api/")) await api(req, res, url);
     else await serveStatic(req, res, url);
@@ -371,7 +391,8 @@ const server = http.createServer(async (req, res) => {
     console.error(e);
     if (!res.headersSent) send(res, 500, { error: "Something went wrong on our side. Please try again." });
   }
-});
+}
+const server = http.createServer(handler);
 server.requestTimeout = 15_000;
 if (require.main === module) {
   server.listen(CFG.port, CFG.host, () => {
@@ -381,4 +402,4 @@ if (require.main === module) {
     if (!CFG.notifyWebhook && !(CFG.resendKey && CFG.notifyEmail)) console.log("Notifications: none set, orders and messages are only saved and shown in admin");
   });
 }
-module.exports = { server, priceCart, normPhone, validDates, slotsFor };
+module.exports = { server, handler, priceCart, normPhone, validDates, slotsFor };

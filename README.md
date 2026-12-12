@@ -36,7 +36,7 @@ If you open `public/index.html` straight from the folder without the server, the
 | `DATA_DIR` | Where orders and messages are stored (default `./data`). Ignored when Upstash is set. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Store orders and messages in a free Upstash Redis database instead of `data/`. Needed on hosts that wipe their disk, like Render's free plan. |
 | `SITE_URL` | Your public address, added to notifications as a link to the dashboard. |
-| `TRUST_PROXY` | Set to `1` when running behind a host or proxy (Render, Railway, Nginx…) so rate limits see real visitor addresses. |
+| `TRUST_PROXY` | Set to `1` when running behind a host or proxy (Render, Railway, Nginx…) so rate limits see real visitor addresses. Automatic on Vercel. |
 | `NOTIFY_WEBHOOK_URL` | Optional. Posts each new order or message to a Slack, Discord, Make or Zapier webhook. |
 | `RESEND_API_KEY`, `NOTIFY_EMAIL`, `MAIL_FROM` | Optional. Emails each new order or message through [Resend](https://resend.com). `MAIL_FROM` must use a domain you've verified there. |
 
@@ -51,19 +51,29 @@ Everything lives in **`public/js/catalog.js`**. The website and the server both 
 
 Restart the server after editing.
 
-## Put it online (free: Render + Upstash)
+## Put it online for free
 
-Free hosts like Render wipe their disk every time the site restarts or goes to sleep, so the `data/` folder can't be used there. Instead, the server can keep orders and messages in a free **Upstash Redis** database. Set two settings and it switches over automatically. There's still nothing to install.
+Free hosts wipe their files, so the `data/` folder can't be used there. Instead the server keeps orders and messages in a free **Upstash Redis** database. Set two settings and it switches over automatically. There's still nothing to install.
 
-1. **Upstash** (keeps the orders). Sign up free at [upstash.com](https://upstash.com) and create a Redis database (any region near Europe, e.g. Frankfurt). On the database page, find the **REST API** section and copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
-2. **Render** (runs the site). Sign up at [render.com](https://render.com) with GitHub, then **New → Web Service** and pick this repository.
-   - Language: Node. Build command: leave empty (or `true`). Start command: `node server.js`. Instance type: **Free**.
-   - Environment variables: `ADMIN_PASSWORD` (a long password), `TRUST_PROXY` = `1`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`.
-3. When it's live, open `https://<your-name>.onrender.com/api/health`. It should say `"storage":"redis"`. If it says `"files"`, the two Upstash settings are missing.
+### 1. Upstash (keeps the orders)
 
-The free Render plan sleeps after 15 minutes without visitors. The next visitor waits about a minute while it wakes. Nothing is lost while it sleeps.
+Sign up free at [upstash.com](https://upstash.com) and create a Redis database (Free plan, region Frankfurt). On the database page, find the **REST API** section and copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
 
-Any other Node host works too. Use the start command `node server.js`, set `ADMIN_PASSWORD` and `TRUST_PROXY=1`, and either set the Upstash settings or give `data/` a **persistent disk**. Use HTTPS (most hosts include it).
+### 2a. Vercel (recommended: never sleeps)
+
+Sign up at [vercel.com](https://vercel.com) with GitHub, click **Add New → Project** and import this repository. Leave the framework as **Other** and the build settings as they are (`vercel.json` already sets them). Under **Environment Variables** add `ADMIN_PASSWORD`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, then **Deploy**.
+
+On Vercel the website is served as static files from `public/`, and every `/api/...` request runs `server.js` through `api/index.js`. Admin sign-ins use a signed cookie, so they work across Vercel's many copies of the server.
+
+### 2b. Render (alternative)
+
+At [render.com](https://render.com), **New → Web Service**, pick this repository. Language Node, build command `true`, start command `node server.js`, instance type Free. Add `ADMIN_PASSWORD`, `TRUST_PROXY=1` and the two Upstash settings. The free plan sleeps after 15 minutes without visitors; the next visitor waits about a minute.
+
+### 3. Check it
+
+Open `https://<your-site>/api/health`. It should say `"storage":"redis"`. If it says `"files"`, the two Upstash settings are missing (on Vercel, redeploy after adding them).
+
+Any other Node host works too: start command `node server.js`, set `ADMIN_PASSWORD` and `TRUST_PROXY=1`, and either set the Upstash settings or give `data/` a **persistent disk**.
 
 ## Built-in protections
 
@@ -72,13 +82,15 @@ Any other Node host works too. Use the start command `node server.js`, set `ADMI
 - Rate limits: 8 orders and 5 messages per 10 minutes per visitor, and 6 sign-in attempts per 15 minutes.
 - A hidden "honeypot" field catches spam bots.
 - Requests from other websites are refused.
-- The admin session cookie is HttpOnly and SameSite=Strict.
+- The admin session cookie is signed, HttpOnly and SameSite=Strict, and lasts 12 hours. Changing `ADMIN_PASSWORD` signs everyone out.
 - The server can only serve files inside `public/`.
 
 ## Files
 
 ```
 server.js            the server (API + website)
+api/index.js         Vercel entry point (runs server.js for /api requests)
+vercel.json          Vercel settings
 public/index.html    the website
 public/shop.css      cart, checkout and confirmation styles
 public/admin.html    kitchen dashboard
