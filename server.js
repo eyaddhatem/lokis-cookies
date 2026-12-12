@@ -45,39 +45,89 @@ function loadDotEnv(file) {
 }
 
 /* ---------- storage ----------
- * Two backends, same interface:
- *  - Upstash Redis (when UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are set). Use this on
- *    free hosts like Render, whose disk is wiped on every restart. Talks to Upstash's REST API with
- *    plain fetch, so there is still nothing to install. Each record is one field of a Redis hash.
- *  - JSON files in DATA_DIR (default). One file per collection, atomic writes.
- * Writes are serialized per collection. */
-const REDIS = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
-  ? { url: process.env.UPSTASH_REDIS_REST_URL.replace(/\/$/, ""), token: process.env.UPSTASH_REDIS_REST_TOKEN, prefix: process.env.REDIS_PREFIX || "lokis" }
-  : null;
-async function redis(cmd) {
+ * Three backends, same interface. The first one that is set up wins:
+ *  - Google Sheets (GOOGLE_SHEET_URL + GOOGLE_SHEET_SECRET): orders and messages become rows in a
+ *    Google Sheet, through the small Apps Script in google-sheet/Code.gs. Easy for the owner to read.
+ *  - Upstash Redis (UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN): one Redis hash per collection.
+ *  - JSON files in DATA_DIR (default). Not for free hosts like Render, whose disk is wiped on restart.
+ * All talk over plain fetch, so there is still nothing to install. Only records that changed are sent.
+ * If storage can't be reached, requests fail rather than start from an empty list. */
+const env = k => (process.env[k] || "").trim();
+const egpPlain = m => +(m / 100).toFixed(2);
+const cairoStamp = iso => new Date(iso).toLocaleString("sv-SE", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }); // 2026-12-12 21:59
+/* What the owner sees in the Sheet. The last column ("data") holds the full record and is what the site reads back. */
+const SHEET_COLUMNS = {
+  orders: [
+    ["Order", o => o.number], ["Placed (Cairo time)", o => cairoStamp(o.createdAt)], ["Status", o => o.status],
+    ["Name", o => o.customer.name], ["Phone", o => o.customer.phone], ["Email", o => o.customer.email || ""],
+    ["Area", o => o.delivery.areaName], ["Address", o => [o.delivery.address, o.delivery.details, o.delivery.landmark].filter(Boolean).join(", ")],
+    ["Delivery day", o => o.delivery.date], ["Time", o => o.delivery.slotLabel],
+    ["Items", o => o.items.map(i => `${i.qty} × ${i.name} (${i.variantLabel})`).join("\n")],
+    ["Subtotal (EGP)", o => egpPlain(o.subtotalMinor)], ["Delivery (EGP)", o => egpPlain(o.deliveryMinor)], ["Total (EGP)", o => egpPlain(o.totalMinor)],
+    ["Payment", o => o.paymentLabel], ["Notes", o => o.notes || ""],
+  ],
+  messages: [
+    ["Received (Cairo time)", m => cairoStamp(m.createdAt)], ["Read", m => (m.read ? "yes" : "no")], ["Name", m => m.name],
+    ["Contact", m => m.contact], ["Topic", m => m.topic], ["Message", m => m.message],
+  ],
+};
+async function withRetry(label, fn, fatal = () => false) {
   let lastErr;
   for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const r = await fetch(REDIS.url, { method: "POST", headers: { Authorization: "Bearer " + REDIS.token, "Content-Type": "application/json" }, body: JSON.stringify(cmd), signal: AbortSignal.timeout(8000) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || j.error) throw new Error("Upstash: " + (j.error || "HTTP " + r.status));
-      return j.result;
-    } catch (e) { lastErr = e; if (/WRONGPASS|NOAUTH|Unauthorized|HTTP 401/.test(e.message)) break; await new Promise(r => setTimeout(r, 300 * (attempt + 1))); }
+    try { return await fn(); }
+    catch (e) { lastErr = e; if (fatal(e)) break; await new Promise(r => setTimeout(r, 400 * (attempt + 1))); }
   }
-  throw lastErr;
+  throw new Error(label + ": " + lastErr.message);
 }
+function sheetsBackend(url, secret) {
+  const call = (payload, attempts = true) => withRetry("Google Sheet", async () => {
+    // Apps Script answers with a redirect; fetch follows it.
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: secret, ...payload }), redirect: "follow", signal: AbortSignal.timeout(25000) });
+    const txt = await r.text();
+    let j; try { j = JSON.parse(txt); } catch { throw new Error(`HTTP ${r.status}, not JSON. Is the script deployed as a Web app with access "Anyone"?`); }
+    if (j.error) throw new Error(j.error);
+    return j.result;
+  }, e => /Unauthorized|SECRET|Anyone|Unknown sheet/.test(e.message) || !attempts);
+  return {
+    label: "google-sheet",
+    describe: "Google Sheet",
+    async load(name) { return ((await call({ action: "read", sheet: name })) || []).map(d => JSON.parse(d)); },
+    async save(name, recs) {
+      const cols = SHEET_COLUMNS[name];
+      // Not retried: a write that timed out may still have landed, and the upsert by id makes a manual retry safe.
+      await call({ action: "upsert", sheet: name, headers: ["id", ...cols.map(c => c[0]), "data"], records: recs.map(r => ({ id: r.id, row: [r.id, ...cols.map(c => c[1](r)), JSON.stringify(r)] })) }, false);
+    },
+  };
+}
+function redisBackend(url, token, prefix) {
+  const cmd = c => withRetry("Upstash", async () => {
+    const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(c), signal: AbortSignal.timeout(8000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || "HTTP " + r.status);
+    return j.result;
+  }, e => /WRONGPASS|NOAUTH|Unauthorized|HTTP 401/.test(e.message));
+  return {
+    label: "redis",
+    describe: `Upstash Redis (${new URL(url).host})`,
+    async load(name) { const flat = (await cmd(["HGETALL", `${prefix}:${name}`])) || []; const out = []; for (let i = 1; i < flat.length; i += 2) out.push(JSON.parse(flat[i])); return out; },
+    async save(name, recs) { await cmd(["HSET", `${prefix}:${name}`, ...recs.flatMap(r => [r.id, JSON.stringify(r)])]); },
+  };
+}
+const BACKEND =
+  env("GOOGLE_SHEET_URL") && env("GOOGLE_SHEET_SECRET") ? sheetsBackend(env("GOOGLE_SHEET_URL"), env("GOOGLE_SHEET_SECRET")) :
+  env("UPSTASH_REDIS_REST_URL") && env("UPSTASH_REDIS_REST_TOKEN") ? redisBackend(env("UPSTASH_REDIS_REST_URL").replace(/\/$/, ""), env("UPSTASH_REDIS_REST_TOKEN"), env("REDIS_PREFIX") || "lokis") :
+  null; // null = JSON files
+
 class Store {
   constructor(name) {
     this.name = name; this.file = path.join(CFG.dataDir, name + ".json"); this.queue = Promise.resolve(); this.cache = null;
-    this.saved = new Map(); // redis: id -> JSON last written, so only changed records are sent
+    this.saved = new Map(); // id -> JSON last written, so only changed records are sent
   }
   async all() {
     if (this.cache) return this.cache;
-    if (REDIS) {
-      // If this fails we throw rather than start from an empty list, so nothing is ever overwritten.
-      const flat = (await redis(["HGETALL", `${REDIS.prefix}:${this.name}`])) || [];
-      const list = [];
-      for (let i = 0; i < flat.length; i += 2) { this.saved.set(flat[i], flat[i + 1]); list.push(JSON.parse(flat[i + 1])); }
+    if (BACKEND) {
+      const list = await BACKEND.load(this.name);
+      for (const r of list) this.saved.set(r.id, JSON.stringify(r));
       list.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
       return (this.cache = list);
     }
@@ -86,12 +136,11 @@ class Store {
     return this.cache;
   }
   async persist(list) {
-    if (REDIS) {
-      const args = [];
-      for (const rec of list) { const j = JSON.stringify(rec); if (this.saved.get(rec.id) !== j) args.push(rec.id, j); }
-      if (!args.length) return;
-      await redis(["HSET", `${REDIS.prefix}:${this.name}`, ...args]);
-      for (let i = 0; i < args.length; i += 2) this.saved.set(args[i], args[i + 1]);
+    if (BACKEND) {
+      const changed = list.filter(r => this.saved.get(r.id) !== JSON.stringify(r));
+      if (!changed.length) return;
+      await BACKEND.save(this.name, changed);
+      for (const r of changed) this.saved.set(r.id, JSON.stringify(r));
       return;
     }
     const tmp = this.file + "." + process.pid + ".tmp";
@@ -113,9 +162,9 @@ class Store {
   }
 }
 const SERVERLESS = !!process.env.VERCEL; // Vercel runs many short-lived copies of the server
-if (!REDIS) {
+if (!BACKEND) {
   try { fs.mkdirSync(CFG.dataDir, { recursive: true }); }
-  catch (e) { console.error(`Can't create the data folder (${e.code}). On Vercel, set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN.`); }
+  catch (e) { console.error(`Can't create the data folder (${e.code}). On Vercel, set up Google Sheet or Upstash storage.`); }
 }
 const orders = new Store("orders");
 const messages = new Store("messages");
@@ -332,7 +381,7 @@ const STATUSES = ["new", "confirmed", "baking", "out-for-delivery", "delivered",
 
 async function api(req, res, url) {
   const p = url.pathname, m = req.method;
-  if (p === "/api/health" && m === "GET") return send(res, 200, { ok: true, storage: REDIS ? "redis" : "files", time: new Date().toISOString() });
+  if (p === "/api/health" && m === "GET") return send(res, 200, { ok: true, storage: BACKEND ? BACKEND.label : "files", time: new Date().toISOString() });
   if (p === "/api/delivery-slots" && m === "GET") return send(res, 200, { dates: validDates().map(d => ({ date: d, slots: slotsFor(d).map(s => s.id) })) });
   if (p === "/api/orders" && m === "POST") return send(res, 201, await createOrder(req));
   if (p === "/api/contact" && m === "POST") return send(res, 201, await createMessage(req));
@@ -397,7 +446,7 @@ server.requestTimeout = 15_000;
 if (require.main === module) {
   server.listen(CFG.port, CFG.host, () => {
     console.log(`Loki's Cookies running at http://localhost:${CFG.port}`);
-    console.log(REDIS ? `Storage: Upstash Redis (${new URL(REDIS.url).host})` : `Data folder: ${CFG.dataDir}`);
+    console.log(BACKEND ? `Storage: ${BACKEND.describe}` : `Data folder: ${CFG.dataDir} (lost on restart on free hosts like Render)`);
     console.log(CFG.adminPassword ? "Admin: /admin.html" : "Admin is OFF (set ADMIN_PASSWORD to turn it on)");
     if (!CFG.notifyWebhook && !(CFG.resendKey && CFG.notifyEmail)) console.log("Notifications: none set, orders and messages are only saved and shown in admin");
   });
