@@ -46,7 +46,7 @@ function loadDotEnv(file) {
 
 /* ---------- storage ----------
  * Three backends, same interface. The first one that is set up wins:
- *  - Google Sheets (GOOGLE_SHEET_URL + GOOGLE_SHEET_SECRET): orders and messages become rows in a
+ *  - Google Sheets (GOOGLE_SHEET_URL, optional GOOGLE_SHEET_SECRET): orders and messages become rows in a
  *    Google Sheet, through the small Apps Script in google-sheet/Code.gs. Easy for the owner to read.
  *  - Upstash Redis (UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN): one Redis hash per collection.
  *  - JSON files in DATA_DIR (default). Not for free hosts like Render, whose disk is wiped on restart.
@@ -82,7 +82,7 @@ async function withRetry(label, fn, fatal = () => false) {
 function sheetsBackend(url, secret) {
   const call = (payload, attempts = true) => withRetry("Google Sheet", async () => {
     // Apps Script answers with a redirect; fetch follows it.
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: secret, ...payload }), redirect: "follow", signal: AbortSignal.timeout(25000) });
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: secret || undefined, ...payload }), redirect: "follow", signal: AbortSignal.timeout(25000) });
     const txt = await r.text();
     let j; try { j = JSON.parse(txt); } catch { throw new Error(`HTTP ${r.status}, not JSON. Is the script deployed as a Web app with access "Anyone"?`); }
     if (j.error) throw new Error(j.error);
@@ -114,7 +114,7 @@ function redisBackend(url, token, prefix) {
   };
 }
 const BACKEND =
-  env("GOOGLE_SHEET_URL") && env("GOOGLE_SHEET_SECRET") ? sheetsBackend(env("GOOGLE_SHEET_URL"), env("GOOGLE_SHEET_SECRET")) :
+  env("GOOGLE_SHEET_URL") ? sheetsBackend(env("GOOGLE_SHEET_URL"), env("GOOGLE_SHEET_SECRET")) :
   env("UPSTASH_REDIS_REST_URL") && env("UPSTASH_REDIS_REST_TOKEN") ? redisBackend(env("UPSTASH_REDIS_REST_URL").replace(/\/$/, ""), env("UPSTASH_REDIS_REST_TOKEN"), env("REDIS_PREFIX") || "lokis") :
   null; // null = JSON files
 

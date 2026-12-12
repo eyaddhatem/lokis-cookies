@@ -3,23 +3,24 @@
  *
  * Setup (see README, "Put it online"):
  *  1. In the Sheet: Extensions -> Apps Script. Delete what's there and paste this whole file.
- *  2. Change SECRET below to a long random password. Use the same value for
- *     GOOGLE_SHEET_SECRET on Render.
- *  3. Deploy -> New deployment -> type "Web app". Execute as: Me. Who has access: Anyone.
+ *  2. Deploy -> New deployment -> type "Web app". Execute as: Me. Who has access: Anyone.
  *     Copy the Web app URL into GOOGLE_SHEET_URL on Render.
+ *
+ * The Web app URL is long and random, so keep it private: whoever has it can read the orders.
+ * For a second lock, put a password in SECRET below and the same value in GOOGLE_SHEET_SECRET
+ * on Render (optional).
  *
  * The site creates the "orders" and "messages" tabs itself. Read them freely, but change an
  * order's status in the kitchen dashboard (/admin.html), not here: the site reads the hidden
  * "data" column at the end of each row, so edits elsewhere in the row are overwritten.
  */
-const SECRET = "PUT-YOUR-OWN-LONG-SECRET-HERE";
+const SECRET = ""; // optional, see above
 const SHEETS = ["orders", "messages"];
 
 function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return reply({ error: "Bad request." }); }
-  if (!SECRET || SECRET.indexOf("PUT-YOUR-OWN") === 0) return reply({ error: "Set SECRET at the top of the Apps Script first." });
-  if (req.key !== SECRET) return reply({ error: "Unauthorized: GOOGLE_SHEET_SECRET doesn't match SECRET in the script." });
+  if (SECRET && req.key !== SECRET) return reply({ error: "Unauthorized: GOOGLE_SHEET_SECRET doesn't match SECRET in the script." });
   if (SHEETS.indexOf(req.sheet) < 0) return reply({ error: "Unknown sheet." });
 
   const lock = LockService.getScriptLock();

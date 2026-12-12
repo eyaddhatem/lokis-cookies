@@ -20,6 +20,3 @@ services:
       # Where orders are saved: the Web app URL of the Apps Script in google-sheet/Code.gs
       - key: GOOGLE_SHEET_URL
         sync: false
-      # Must match SECRET at the top of that script
-      - key: GOOGLE_SHEET_SECRET
-        sync: false

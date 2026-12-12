@@ -34,7 +34,7 @@ If you open `public/index.html` straight from the folder without the server, the
 | `ADMIN_PASSWORD` | Turns on the dashboard. Use a long password. |
 | `PORT` | Port to listen on (default `3000`). |
 | `DATA_DIR` | Where orders and messages are stored (default `./data`). Ignored when a Sheet or Upstash is set. |
-| `GOOGLE_SHEET_URL`, `GOOGLE_SHEET_SECRET` | Save orders and messages in a Google Sheet instead of `data/`. Needed on hosts that wipe their disk, like Render's free plan. See "Put it online". |
+| `GOOGLE_SHEET_URL` (+ optional `GOOGLE_SHEET_SECRET`) | Save orders and messages in a Google Sheet instead of `data/`. Needed on hosts that wipe their disk, like Render's free plan. See "Put it online". |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Alternative to the Sheet: a free Upstash Redis database. |
 | `SITE_URL` | Your public address, added to notifications as a link to the dashboard. |
 | `TRUST_PROXY` | Set to `1` when running behind a host or proxy (Render, Railway, Nginx…) so rate limits see real visitor addresses. Automatic on Vercel. |
@@ -59,10 +59,9 @@ Free hosts like Render wipe their files on every restart, so the `data/` folder 
 ### 1. Google Sheet (keeps the orders)
 
 1. Create a new Google Sheet (sheets.new), e.g. "Loki's Cookies orders".
-2. **Extensions → Apps Script**. Delete the code there and paste all of [`google-sheet/Code.gs`](google-sheet/Code.gs).
-3. On the `SECRET` line, replace `PUT-YOUR-OWN-LONG-SECRET-HERE` with a long random password. Save.
-4. **Deploy → New deployment**. Click the gear, choose **Web app**. Execute as **Me**, who has access **Anyone**. Click **Deploy** and allow access (Google warns that the app isn't verified: **Advanced → Go to … (unsafe)**; it's your own script).
-5. Copy the **Web app URL** (ends in `/exec`).
+2. **Extensions → Apps Script**. Delete the code there, paste all of [`google-sheet/Code.gs`](google-sheet/Code.gs) and click **Save**.
+3. **Deploy → New deployment**. Click the gear, choose **Web app**. Execute as **Me**, who has access **Anyone**. Click **Deploy** and allow access (Google warns that the app isn't verified: **Advanced → Go to … (unsafe)**; it's your own script).
+4. Copy the **Web app URL** (ends in `/exec`). Keep it private: whoever has it can read the orders. For an extra lock you can also set `SECRET` in the script and the same value as `GOOGLE_SHEET_SECRET` on Render.
 
 The site creates the `orders` and `messages` tabs on the first order. Change an order's status in the kitchen dashboard, not in the Sheet: the site reads a hidden `data` column, so edits elsewhere in a row get overwritten.
 
@@ -74,7 +73,6 @@ At [render.com](https://render.com), sign in with GitHub and click **New → Blu
 
 - `ADMIN_PASSWORD`: password for the kitchen dashboard
 - `GOOGLE_SHEET_URL`: the Web app URL from step 1
-- `GOOGLE_SHEET_SECRET`: the same secret you put in the script
 
 Click **Apply**. Every push to `main` redeploys. If you already made a plain Web Service, you can instead add these settings under its **Environment** tab, plus `TRUST_PROXY=1`.
 
