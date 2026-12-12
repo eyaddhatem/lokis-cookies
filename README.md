@@ -59,15 +59,17 @@ Free hosts wipe their files, so the `data/` folder can't be used there. Instead 
 
 Sign up free at [upstash.com](https://upstash.com) and create a Redis database (Free plan, region Frankfurt). On the database page, find the **REST API** section and copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
 
-### 2a. Vercel (recommended: never sleeps)
+### 2a. Render (recommended)
+
+At [render.com](https://render.com), sign in with GitHub and click **New → Blueprint**. Pick this repository. Render reads `render.yaml` (free plan, Frankfurt, start command `node server.js`) and asks for `ADMIN_PASSWORD`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Click **Apply**. Every push to `main` redeploys.
+
+The free plan sleeps after 15 minutes without visitors; the next visitor waits about a minute. Nothing is lost while it sleeps.
+
+### 2b. Vercel (alternative)
 
 Sign up at [vercel.com](https://vercel.com) with GitHub, click **Add New → Project** and import this repository. Leave the framework as **Other** and the build settings as they are (`vercel.json` already sets them). Under **Environment Variables** add `ADMIN_PASSWORD`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, then **Deploy**.
 
 On Vercel the website is served as static files from `public/`, and every `/api/...` request runs `server.js` through `api/index.js`. Admin sign-ins use a signed cookie, so they work across Vercel's many copies of the server.
-
-### 2b. Render (alternative)
-
-At [render.com](https://render.com), **New → Web Service**, pick this repository. Language Node, build command `true`, start command `node server.js`, instance type Free. Add `ADMIN_PASSWORD`, `TRUST_PROXY=1` and the two Upstash settings. The free plan sleeps after 15 minutes without visitors; the next visitor waits about a minute.
 
 ### 3. Check it
 
@@ -89,6 +91,7 @@ Any other Node host works too: start command `node server.js`, set `ADMIN_PASSWO
 
 ```
 server.js            the server (API + website)
+render.yaml          Render settings (New → Blueprint)
 api/index.js         Vercel entry point (runs server.js for /api requests)
 vercel.json          Vercel settings
 public/index.html    the website
