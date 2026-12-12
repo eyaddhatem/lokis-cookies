@@ -33,9 +33,11 @@ If you open `public/index.html` straight from the folder without the server, the
 |---|---|
 | `ADMIN_PASSWORD` | Turns on the dashboard. Use a long password. |
 | `PORT` | Port to listen on (default `3000`). |
-| `DATA_DIR` | Where orders and messages are stored (default `./data`). |
+| `DATA_DIR` | Where orders and messages are stored (default `./data`). Ignored when a Sheet or Upstash is set. |
+| `GOOGLE_SHEET_URL` (+ optional `GOOGLE_SHEET_SECRET`) | Save orders and messages in a Google Sheet instead of `data/`. Needed on hosts that wipe their disk, like Render's free plan. See "Put it online". |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Alternative to the Sheet: a free Upstash Redis database. |
 | `SITE_URL` | Your public address, added to notifications as a link to the dashboard. |
-| `TRUST_PROXY` | Set to `1` when running behind a host or proxy (Render, Railway, Nginx…) so rate limits see real visitor addresses. |
+| `TRUST_PROXY` | Set to `1` when running behind a host or proxy (Render, Railway, Nginx…) so rate limits see real visitor addresses. Automatic on Vercel. |
 | `NOTIFY_WEBHOOK_URL` | Optional. Posts each new order or message to a Slack, Discord, Make or Zapier webhook. |
 | `RESEND_API_KEY`, `NOTIFY_EMAIL`, `MAIL_FROM` | Optional. Emails each new order or message through [Resend](https://resend.com). `MAIL_FROM` must use a domain you've verified there. |
 
@@ -50,9 +52,41 @@ Everything lives in **`public/js/catalog.js`**. The website and the server both 
 
 Restart the server after editing.
 
-## Put it online
+## Put it online for free (Render + Google Sheet)
 
-Any host that runs Node works, for example Render, Railway, Fly.io or a small VPS. Use the start command `node server.js`. Set `ADMIN_PASSWORD` and `TRUST_PROXY=1`, and give the `data/` folder a **persistent disk**, otherwise orders are lost when the host restarts. Use HTTPS (most hosts include it).
+Free hosts like Render wipe their files on every restart, so the `data/` folder can't be used there. Instead the site saves every order and message as a row in a **Google Sheet** you own, which you can also open on your phone. There's still nothing to install.
+
+### 1. Google Sheet (keeps the orders)
+
+1. Create a new Google Sheet (sheets.new), e.g. "Loki's Cookies orders".
+2. **Extensions → Apps Script**. Delete the code there, paste all of [`google-sheet/Code.gs`](google-sheet/Code.gs) and click **Save**.
+3. **Deploy → New deployment**. Click the gear, choose **Web app**. Execute as **Me**, who has access **Anyone**. Click **Deploy** and allow access (Google warns that the app isn't verified: **Advanced → Go to … (unsafe)**; it's your own script).
+4. Copy the **Web app URL** (ends in `/exec`). Keep it private: whoever has it can read the orders. For an extra lock you can also set `SECRET` in the script and the same value as `GOOGLE_SHEET_SECRET` on Render.
+
+The site creates the `orders` and `messages` tabs on the first order. Change an order's status in the kitchen dashboard, not in the Sheet: the site reads a hidden `data` column, so edits elsewhere in a row get overwritten.
+
+If you change the script later, use **Deploy → Manage deployments → Edit → New version**, so the URL stays the same.
+
+### 2. Render (runs the site)
+
+At [render.com](https://render.com), sign in with GitHub and click **New → Blueprint**. Pick this repository. Render reads `render.yaml` (free plan, Frankfurt, start command `node server.js`) and asks for:
+
+- `ADMIN_PASSWORD`: password for the kitchen dashboard
+- `GOOGLE_SHEET_URL`: the Web app URL from step 1
+
+Click **Apply**. Every push to `main` redeploys. If you already made a plain Web Service, you can instead add these settings under its **Environment** tab, plus `TRUST_PROXY=1`.
+
+The free plan sleeps after 15 minutes without visitors; the next visitor waits about a minute. Nothing is lost while it sleeps.
+
+### 3. Check it
+
+Open `https://<your-site>.onrender.com/api/health`. It should say `"storage":"google-sheet"`. If it says `"files"`, the Sheet settings are missing. Then place a test order and look for it in the Sheet.
+
+### Other options
+
+- **Upstash Redis** instead of a Sheet: set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (from a free database at upstash.com). Used only when the Sheet settings aren't set.
+- **Vercel** instead of Render: import the repo at vercel.com (framework **Other**, build settings untouched; `vercel.json` sets them) and add the same settings. Every `/api/...` request runs `server.js` through `api/index.js`. Vercel's free plan is meant for non-commercial sites.
+- **Any other Node host**: start command `node server.js`, set `ADMIN_PASSWORD` and `TRUST_PROXY=1`, and either set up storage above or give `data/` a persistent disk.
 
 ## Built-in protections
 
@@ -61,18 +95,22 @@ Any host that runs Node works, for example Render, Railway, Fly.io or a small VP
 - Rate limits: 8 orders and 5 messages per 10 minutes per visitor, and 6 sign-in attempts per 15 minutes.
 - A hidden "honeypot" field catches spam bots.
 - Requests from other websites are refused.
-- The admin session cookie is HttpOnly and SameSite=Strict.
+- The admin session cookie is signed, HttpOnly and SameSite=Strict, and lasts 12 hours. Changing `ADMIN_PASSWORD` signs everyone out.
 - The server can only serve files inside `public/`.
 
 ## Files
 
 ```
 server.js            the server (API + website)
+google-sheet/Code.gs script to paste into your Google Sheet (stores orders)
+render.yaml          Render settings (New → Blueprint)
+api/index.js         Vercel entry point (runs server.js for /api requests)
+vercel.json          Vercel settings
 public/index.html    the website
 public/shop.css      cart, checkout and confirmation styles
 public/admin.html    kitchen dashboard
 public/js/catalog.js menu, prices and delivery settings
-data/                orders.json and messages.json (created when needed)
+data/                orders.json and messages.json (created when needed, unless a Sheet or Upstash is used)
 ```
 
 ## Still to do before launch

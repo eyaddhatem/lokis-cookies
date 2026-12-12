@@ -21,7 +21,7 @@ const CFG = {
   host: process.env.HOST || "0.0.0.0",
   dataDir: path.resolve(process.env.DATA_DIR || path.join(__dirname, "data")),
   adminPassword: process.env.ADMIN_PASSWORD || "",
-  trustProxy: process.env.TRUST_PROXY === "1",
+  trustProxy: process.env.TRUST_PROXY === "1" || !!process.env.VERCEL, // Vercel always sits behind its own proxy
   notifyWebhook: process.env.NOTIFY_WEBHOOK_URL || "",
   resendKey: process.env.RESEND_API_KEY || "",
   notifyEmail: process.env.NOTIFY_EMAIL || "",
@@ -44,23 +44,116 @@ function loadDotEnv(file) {
   }
 }
 
-/* ---------- storage: one JSON file per collection, atomic writes, serialized ---------- */
+/* ---------- storage ----------
+ * Three backends, same interface. The first one that is set up wins:
+ *  - Google Sheets (GOOGLE_SHEET_URL, optional GOOGLE_SHEET_SECRET): orders and messages become rows in a
+ *    Google Sheet, through the small Apps Script in google-sheet/Code.gs. Easy for the owner to read.
+ *  - Upstash Redis (UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN): one Redis hash per collection.
+ *  - JSON files in DATA_DIR (default). Not for free hosts like Render, whose disk is wiped on restart.
+ * All talk over plain fetch, so there is still nothing to install. Only records that changed are sent.
+ * If storage can't be reached, requests fail rather than start from an empty list. */
+const env = k => (process.env[k] || "").trim();
+const egpPlain = m => +(m / 100).toFixed(2);
+const cairoStamp = iso => new Date(iso).toLocaleString("sv-SE", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }); // 2026-12-12 21:59
+/* What the owner sees in the Sheet. The last column ("data") holds the full record and is what the site reads back. */
+const SHEET_COLUMNS = {
+  orders: [
+    ["Order", o => o.number], ["Placed (Cairo time)", o => cairoStamp(o.createdAt)], ["Status", o => o.status],
+    ["Name", o => o.customer.name], ["Phone", o => o.customer.phone], ["Email", o => o.customer.email || ""],
+    ["Area", o => o.delivery.areaName], ["Address", o => [o.delivery.address, o.delivery.details, o.delivery.landmark].filter(Boolean).join(", ")],
+    ["Delivery day", o => o.delivery.date], ["Time", o => o.delivery.slotLabel],
+    ["Items", o => o.items.map(i => `${i.qty} × ${i.name} (${i.variantLabel})`).join("\n")],
+    ["Subtotal (EGP)", o => egpPlain(o.subtotalMinor)], ["Delivery (EGP)", o => egpPlain(o.deliveryMinor)], ["Total (EGP)", o => egpPlain(o.totalMinor)],
+    ["Payment", o => o.paymentLabel], ["Notes", o => o.notes || ""],
+  ],
+  messages: [
+    ["Received (Cairo time)", m => cairoStamp(m.createdAt)], ["Read", m => (m.read ? "yes" : "no")], ["Name", m => m.name],
+    ["Contact", m => m.contact], ["Topic", m => m.topic], ["Message", m => m.message],
+  ],
+};
+async function withRetry(label, fn, fatal = () => false) {
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try { return await fn(); }
+    catch (e) { lastErr = e; if (fatal(e)) break; await new Promise(r => setTimeout(r, 400 * (attempt + 1))); }
+  }
+  throw new Error(label + ": " + lastErr.message);
+}
+function sheetsBackend(url, secret) {
+  const call = (payload, attempts = true) => withRetry("Google Sheet", async () => {
+    // Apps Script answers with a redirect; fetch follows it.
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: secret || undefined, ...payload }), redirect: "follow", signal: AbortSignal.timeout(25000) });
+    const txt = await r.text();
+    let j; try { j = JSON.parse(txt); } catch { throw new Error(`HTTP ${r.status}, not JSON. Is the script deployed as a Web app with access "Anyone"?`); }
+    if (j.error) throw new Error(j.error);
+    return j.result;
+  }, e => /Unauthorized|SECRET|Anyone|Unknown sheet/.test(e.message) || !attempts);
+  return {
+    label: "google-sheet",
+    describe: "Google Sheet",
+    async load(name) { return ((await call({ action: "read", sheet: name })) || []).map(d => JSON.parse(d)); },
+    async save(name, recs) {
+      const cols = SHEET_COLUMNS[name];
+      // Not retried: a write that timed out may still have landed, and the upsert by id makes a manual retry safe.
+      await call({ action: "upsert", sheet: name, headers: ["id", ...cols.map(c => c[0]), "data"], records: recs.map(r => ({ id: r.id, row: [r.id, ...cols.map(c => c[1](r)), JSON.stringify(r)] })) }, false);
+    },
+  };
+}
+function redisBackend(url, token, prefix) {
+  const cmd = c => withRetry("Upstash", async () => {
+    const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(c), signal: AbortSignal.timeout(8000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || "HTTP " + r.status);
+    return j.result;
+  }, e => /WRONGPASS|NOAUTH|Unauthorized|HTTP 401/.test(e.message));
+  return {
+    label: "redis",
+    describe: `Upstash Redis (${new URL(url).host})`,
+    async load(name) { const flat = (await cmd(["HGETALL", `${prefix}:${name}`])) || []; const out = []; for (let i = 1; i < flat.length; i += 2) out.push(JSON.parse(flat[i])); return out; },
+    async save(name, recs) { await cmd(["HSET", `${prefix}:${name}`, ...recs.flatMap(r => [r.id, JSON.stringify(r)])]); },
+  };
+}
+const BACKEND =
+  env("GOOGLE_SHEET_URL") ? sheetsBackend(env("GOOGLE_SHEET_URL"), env("GOOGLE_SHEET_SECRET")) :
+  env("UPSTASH_REDIS_REST_URL") && env("UPSTASH_REDIS_REST_TOKEN") ? redisBackend(env("UPSTASH_REDIS_REST_URL").replace(/\/$/, ""), env("UPSTASH_REDIS_REST_TOKEN"), env("REDIS_PREFIX") || "lokis") :
+  null; // null = JSON files
+
 class Store {
-  constructor(name) { this.file = path.join(CFG.dataDir, name + ".json"); this.queue = Promise.resolve(); this.cache = null; }
+  constructor(name) {
+    this.name = name; this.file = path.join(CFG.dataDir, name + ".json"); this.queue = Promise.resolve(); this.cache = null;
+    this.saved = new Map(); // id -> JSON last written, so only changed records are sent
+  }
   async all() {
     if (this.cache) return this.cache;
+    if (BACKEND) {
+      const list = await BACKEND.load(this.name);
+      for (const r of list) this.saved.set(r.id, JSON.stringify(r));
+      list.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+      return (this.cache = list);
+    }
     try { this.cache = JSON.parse(await fsp.readFile(this.file, "utf8")); }
     catch (e) { if (e.code !== "ENOENT") throw e; this.cache = []; }
     return this.cache;
   }
-  /* fn gets the array, may mutate it, returns a result; the file is rewritten after */
+  async persist(list) {
+    if (BACKEND) {
+      const changed = list.filter(r => this.saved.get(r.id) !== JSON.stringify(r));
+      if (!changed.length) return;
+      await BACKEND.save(this.name, changed);
+      for (const r of changed) this.saved.set(r.id, JSON.stringify(r));
+      return;
+    }
+    const tmp = this.file + "." + process.pid + ".tmp";
+    await fsp.writeFile(tmp, JSON.stringify(list, null, 2));
+    await fsp.rename(tmp, this.file);
+  }
+  /* fn gets the array, may mutate it, returns a result; the change is saved after.
+     If saving fails, the in-memory copy is dropped so it is reloaded from storage next time. */
   update(fn) {
     const run = async () => {
       const list = await this.all();
       const out = await fn(list);
-      const tmp = this.file + "." + process.pid + ".tmp";
-      await fsp.writeFile(tmp, JSON.stringify(list, null, 2));
-      await fsp.rename(tmp, this.file);
+      try { await this.persist(list); } catch (e) { this.cache = null; this.saved.clear(); throw e; }
       return out;
     };
     const p = this.queue.then(run, run);
@@ -68,7 +161,11 @@ class Store {
     return p;
   }
 }
-fs.mkdirSync(CFG.dataDir, { recursive: true });
+const SERVERLESS = !!process.env.VERCEL; // Vercel runs many short-lived copies of the server
+if (!BACKEND) {
+  try { fs.mkdirSync(CFG.dataDir, { recursive: true }); }
+  catch (e) { console.error(`Can't create the data folder (${e.code}). On Vercel, set up Google Sheet or Upstash storage.`); }
+}
 const orders = new Store("orders");
 const messages = new Store("messages");
 
@@ -90,6 +187,13 @@ function clientIp(req) {
 }
 async function readJson(req, limit = 20_000) {
   if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) throw new HttpError(415, "Send JSON.");
+  if (SERVERLESS && "body" in req) { // Vercel may have read the body already
+    if (+req.headers["content-length"] > limit) throw new HttpError(413, "Request too large.");
+    let v; try { v = req.body; } catch { throw new HttpError(400, "Invalid JSON."); }
+    if (typeof v === "string") { try { v = JSON.parse(v); } catch { throw new HttpError(400, "Invalid JSON."); } }
+    if (!v || typeof v !== "object" || Array.isArray(v) || Buffer.isBuffer(v)) throw new HttpError(400, "Invalid JSON.");
+    return v;
+  }
   let size = 0; const chunks = [];
   for await (const c of req) { size += c.length; if (size > limit) throw new HttpError(413, "Request too large."); chunks.push(c); }
   try { const v = JSON.parse(Buffer.concat(chunks).toString("utf8")); if (!v || typeof v !== "object" || Array.isArray(v)) throw 0; return v; }
@@ -171,7 +275,7 @@ function notify(kind, record) {
   const jobs = [];
   if (CFG.notifyWebhook) jobs.push(fetch(CFG.notifyWebhook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, content: text, kind, record }) }));
   if (CFG.resendKey && CFG.notifyEmail) jobs.push(fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + CFG.resendKey, "Content-Type": "application/json" }, body: JSON.stringify({ from: CFG.mailFrom, to: CFG.notifyEmail.split(",").map(s => s.trim()), subject, text, ...(kind === "message" && EMAIL_RE.test(record.contact) ? { reply_to: record.contact } : {}) }) }));
-  Promise.allSettled(jobs.map(j => j.then(r => { if (!r.ok) throw new Error("HTTP " + r.status); }))).then(rs => rs.forEach(r => r.status === "rejected" && console.warn(`[notify] ${kind} failed:`, r.reason?.message)));
+  return Promise.allSettled(jobs.map(j => j.then(r => { if (!r.ok) throw new Error("HTTP " + r.status); }))).then(rs => rs.forEach(r => r.status === "rejected" && console.warn(`[notify] ${kind} failed:`, r.reason?.message)));
 }
 
 /* ---------- public API ---------- */
@@ -217,7 +321,8 @@ async function createOrder(req) {
     list.push(o); return o;
   });
   console.log(`[order] ${record.number} ${egp(record.totalMinor)} from ${name}`);
-  notify("order", record);
+  const sent = notify("order", record);
+  if (SERVERLESS) await sent; // a serverless copy may stop as soon as it replies
   return { ok: true, order: publicOrder(record) };
 }
 const publicOrder = o => ({ number: o.number, createdAt: o.createdAt, status: o.status, customer: { name: o.customer.name, phone: o.customer.phone }, delivery: o.delivery, items: o.items, subtotalMinor: o.subtotalMinor, deliveryMinor: o.deliveryMinor, totalMinor: o.totalMinor, payment: o.payment, paymentLabel: o.paymentLabel, notes: o.notes });
@@ -239,19 +344,27 @@ async function createMessage(req) {
   if (Object.keys(errors).length) throw new HttpError(422, "Please check the highlighted fields.", { errors });
   const rec = await messages.update(list => { const m = { id: crypto.randomUUID(), createdAt: new Date().toISOString(), name, contact: phone || contact, topic, message, read: false }; list.push(m); return m; });
   console.log(`[message] from ${name}: ${topic}`);
-  notify("message", rec);
+  const sent = notify("message", rec);
+  if (SERVERLESS) await sent;
   return { ok: true };
 }
 
 /* ---------- admin ---------- */
-const sessions = new Map(); // token -> expires
+/* Signed session cookie: "<expiry>.<hmac>". Needs no server memory, so it works when every request
+   may hit a different copy of the server (Vercel). Changing ADMIN_PASSWORD signs everyone out. */
+const sessionKey = () => crypto.createHash("sha256").update("lk-session:" + CFG.adminPassword).digest();
+const signSession = exp => exp + "." + crypto.createHmac("sha256", sessionKey()).update(String(exp)).digest("base64url");
+function validSession(t) {
+  const m = /^(\d{10,16})\.([\w-]{43})$/.exec(t || ""); if (!m || +m[1] < Date.now()) return false;
+  const a = Buffer.from(signSession(+m[1])), b = Buffer.from(t);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 const SESSION_MS = 12 * 3600_000;
 function cookie(req, name) { const m = (req.headers.cookie || "").match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)")); return m ? m[1] : null; }
 function isSecure(req) { return req.socket.encrypted || (CFG.trustProxy && req.headers["x-forwarded-proto"] === "https"); }
 function requireAdmin(req) {
   if (!CFG.adminPassword) throw new HttpError(503, "Admin is turned off. Set ADMIN_PASSWORD and restart the server.");
-  const t = cookie(req, "lk_admin"), exp = t && sessions.get(t);
-  if (!exp || exp < Date.now()) { if (t) sessions.delete(t); throw new HttpError(401, "Please sign in."); }
+  if (!validSession(cookie(req, "lk_admin"))) throw new HttpError(401, "Please sign in.");
 }
 async function adminLogin(req, res) {
   checkOrigin(req);
@@ -261,21 +374,20 @@ async function adminLogin(req, res) {
   const a = crypto.createHash("sha256").update(String(b.password || "")).digest();
   const e = crypto.createHash("sha256").update(CFG.adminPassword).digest();
   if (!crypto.timingSafeEqual(a, e)) throw new HttpError(401, "Wrong password.");
-  const token = crypto.randomBytes(32).toString("base64url");
-  sessions.set(token, Date.now() + SESSION_MS);
+  const token = signSession(Date.now() + SESSION_MS);
   send(res, 200, { ok: true }, { "Set-Cookie": `lk_admin=${token}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=${SESSION_MS / 1000}${isSecure(req) ? "; Secure" : ""}` });
 }
 const STATUSES = ["new", "confirmed", "baking", "out-for-delivery", "delivered", "cancelled"];
 
 async function api(req, res, url) {
   const p = url.pathname, m = req.method;
-  if (p === "/api/health" && m === "GET") return send(res, 200, { ok: true, time: new Date().toISOString() });
+  if (p === "/api/health" && m === "GET") return send(res, 200, { ok: true, storage: BACKEND ? BACKEND.label : "files", time: new Date().toISOString() });
   if (p === "/api/delivery-slots" && m === "GET") return send(res, 200, { dates: validDates().map(d => ({ date: d, slots: slotsFor(d).map(s => s.id) })) });
   if (p === "/api/orders" && m === "POST") return send(res, 201, await createOrder(req));
   if (p === "/api/contact" && m === "POST") return send(res, 201, await createMessage(req));
 
   if (p === "/api/admin/login" && m === "POST") return adminLogin(req, res);
-  if (p === "/api/admin/logout" && m === "POST") { sessions.delete(cookie(req, "lk_admin")); return send(res, 200, { ok: true }, { "Set-Cookie": "lk_admin=; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=0" }); }
+  if (p === "/api/admin/logout" && m === "POST") { return send(res, 200, { ok: true }, { "Set-Cookie": "lk_admin=; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=0" }); }
   if (p.startsWith("/api/admin/")) {
     requireAdmin(req);
     if (m !== "GET") checkOrigin(req);
@@ -317,8 +429,9 @@ async function serveStatic(req, res, url) {
 }
 
 /* ---------- server ---------- */
-const server = http.createServer(async (req, res) => {
+async function handler(req, res) {
   const url = new URL(req.url, "http://x");
+  if (SERVERLESS) { orders.cache = null; messages.cache = null; } // another copy may have saved since
   try {
     if (url.pathname.startsWith("/api/")) await api(req, res, url);
     else await serveStatic(req, res, url);
@@ -327,14 +440,15 @@ const server = http.createServer(async (req, res) => {
     console.error(e);
     if (!res.headersSent) send(res, 500, { error: "Something went wrong on our side. Please try again." });
   }
-});
+}
+const server = http.createServer(handler);
 server.requestTimeout = 15_000;
 if (require.main === module) {
   server.listen(CFG.port, CFG.host, () => {
     console.log(`Loki's Cookies running at http://localhost:${CFG.port}`);
-    console.log(`Data folder: ${CFG.dataDir}`);
+    console.log(BACKEND ? `Storage: ${BACKEND.describe}` : `Data folder: ${CFG.dataDir} (lost on restart on free hosts like Render)`);
     console.log(CFG.adminPassword ? "Admin: /admin.html" : "Admin is OFF (set ADMIN_PASSWORD to turn it on)");
     if (!CFG.notifyWebhook && !(CFG.resendKey && CFG.notifyEmail)) console.log("Notifications: none set, orders and messages are only saved and shown in admin");
   });
 }
-module.exports = { server, priceCart, normPhone, validDates, slotsFor };
+module.exports = { server, handler, priceCart, normPhone, validDates, slotsFor };
