@@ -57,9 +57,12 @@ const DATA = window.LOKI_CATALOG;
 const SITE = {
   name:"Loki's Cookies", tagline:"Warm Melted Chocolate Treats",
   phone:"+20 100 000 0000", wa:"201000000000", ig:"lokiscookies",
-  address:"Your street, District, City, Egypt", delivery:"Delivering across the city (areas to be confirmed)",
+  address:"Your street, District, Alexandria, Egypt", delivery:"Delivering across Alexandria (areas to be confirmed)",
+  /* map pin: Alexandria city centre until the real shop location is known */
+  map:{lat:31.2001, lng:29.9187, label:"Alexandria, Egypt"},
   hours:[["Saturday – Thursday","12:00 PM – 11:00 PM"],["Friday","3:00 PM – 11:00 PM"]]
 };
+const mapEmbed=()=>{const{lat,lng}=SITE.map,dx=0.045,dy=0.03;const bbox=[lng-dx,lat-dy,lng+dx,lat+dy].map(n=>n.toFixed(4)).join("%2C");return `<iframe title="Map of ${esc(SITE.map.label)}" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&amp;layer=mapnik&amp;marker=${lat}%2C${lng}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="display:block;width:100%;height:260px;border:0"></iframe>`};
 const NAV=[["home","Home"],["cookies","Our Cookies"],["about","About Us"],["contact","Contact"]];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const egp=m=>"EGP "+(m/100).toLocaleString("en-EG",{maximumFractionDigits:2});
@@ -263,9 +266,10 @@ function contact(){
       ${row("whatsapp","WhatsApp",`<a href="${wa()}" target="_blank" rel="noopener noreferrer" class="text-choco/80 hover:text-choco">${SITE.phone}</a>`,"text-[#1f7a4d]")}
       ${row("instagram","Instagram",`<a href="${IG}" target="_blank" rel="noopener noreferrer" class="text-choco/80 hover:text-choco">@${SITE.ig}</a>`)}
       ${row("pin","Location",`<p class="text-choco/80">${SITE.address}</p><p class="text-sm text-choco/60">${SITE.delivery}</p>`)}</ul></div>
+    <div data-reveal class="overflow-hidden rounded-[1.75rem] bg-milk shadow-soft ring-1 ring-choco/5">${mapEmbed()}<a href="https://www.google.com/maps/search/?api=1&query=${SITE.map.lat},${SITE.map.lng}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 p-4 font-semibold text-choco hover:text-caramel-deep">${ic("pin",18,"text-caramel")}Open ${esc(SITE.map.label)} in Google Maps</a></div>
     <div data-reveal class="rounded-[1.75rem] bg-choco p-6 text-milk shadow-soft sm:p-7"><div class="flex items-center gap-3">${ic("clock",22,"text-caramel")}<h2 class="text-2xl !text-milk">Business hours</h2></div><dl class="mt-4 divide-y divide-white/10">${SITE.hours.map(([d,t])=>`<div class="flex justify-between gap-4 py-3"><dt class="text-milk/80">${d}</dt><dd class="font-semibold">${t}</dd></div>`).join("")}</dl></div>
     <div data-reveal class="relative overflow-hidden rounded-[1.75rem] bg-beige/70 p-6 sm:p-7"><p class="max-w-[60%] font-serif text-xl text-choco [font-variation-settings:'SOFT'_100]">Custom boxes for birthdays, offices and events, just ask!</p><img src="images/loki-tray.webp" alt="" class="absolute -bottom-6 -right-2 w-36"></div>
-    ${demo("Phone, address, handle and hours are placeholders")}
+    ${demo("Phone, street address, handle and hours are placeholders; map shows Alexandria city centre")}
   </aside>`,"grid gap-8 py-16 sm:py-20 lg:grid-cols-[1.25fr_1fr]");
 }
 
@@ -329,7 +333,7 @@ drawer.addEventListener("click",e=>{
 drawer.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const f=[...drawer.querySelectorAll('a[href]:not([tabindex="-1"]),button:not(:disabled)')].filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
 function toast(msg){const t=document.getElementById("toast");t.innerHTML=`${ic("check",18)}<span>${esc(msg)}</span>`;t.classList.remove("is-on");void t.offsetWidth;t.classList.add("is-on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("is-on"),2600)}
 
-/* delivery calendar, in Cairo time (the server checks the same rules) */
+/* delivery calendar, in Egypt time (Africa/Cairo, same clock as Alexandria; the server checks the same rules) */
 function cairoNow(){const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:DLV.timeZone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{date:`${p.year}-${p.month}-${p.day}`,hour:+p.hour+ +p.minute/60}}
 const addDays=(iso,n)=>{const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const slotsFor=iso=>{const n=cairoNow(),fri=new Date(iso+"T12:00:00Z").getUTCDay()===5;return DLV.slots.filter(s=>!(s.notFriday&&fri)&&(iso!==n.date||s.from>=n.hour+DLV.leadHours))};
