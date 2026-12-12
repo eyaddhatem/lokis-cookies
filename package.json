@@ -1,0 +1,9 @@
+{
+  "name": "lokis-cookies",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Loki's Cookies website with cart, checkout, contact form and kitchen dashboard",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

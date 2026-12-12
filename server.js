@@ -1,0 +1,340 @@
+/*
+ * Loki's Cookies, Phase 2 server.
+ * Zero dependencies: needs Node.js 18 or newer.
+ *
+ *   node server.js            (then open http://localhost:3000)
+ *
+ * Settings come from environment variables or a .env file next to this one.
+ * See README.md for the full list.
+ */
+"use strict";
+const http = require("node:http");
+const fs = require("node:fs");
+const fsp = require("node:fs/promises");
+const path = require("node:path");
+const crypto = require("node:crypto");
+
+/* ---------- config ---------- */
+loadDotEnv(path.join(__dirname, ".env"));
+const CFG = {
+  port: +process.env.PORT || 3000,
+  host: process.env.HOST || "0.0.0.0",
+  dataDir: path.resolve(process.env.DATA_DIR || path.join(__dirname, "data")),
+  adminPassword: process.env.ADMIN_PASSWORD || "",
+  trustProxy: process.env.TRUST_PROXY === "1",
+  notifyWebhook: process.env.NOTIFY_WEBHOOK_URL || "",
+  resendKey: process.env.RESEND_API_KEY || "",
+  notifyEmail: process.env.NOTIFY_EMAIL || "",
+  mailFrom: process.env.MAIL_FROM || "Loki's Cookies <orders@example.com>",
+  siteUrl: (process.env.SITE_URL || "").replace(/\/$/, ""),
+};
+const PUBLIC = path.join(__dirname, "public");
+const CATALOG = require("./public/js/catalog.js");
+const D = CATALOG.delivery;
+
+function loadDotEnv(file) {
+  let txt;
+  try { txt = fs.readFileSync(file, "utf8"); } catch { return; }
+  for (const line of txt.split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    if (!m || line.trim().startsWith("#")) continue;
+    let v = m[2];
+    if (/^(["']).*\1$/.test(v)) v = v.slice(1, -1);
+    if (!(m[1] in process.env)) process.env[m[1]] = v;
+  }
+}
+
+/* ---------- storage: one JSON file per collection, atomic writes, serialized ---------- */
+class Store {
+  constructor(name) { this.file = path.join(CFG.dataDir, name + ".json"); this.queue = Promise.resolve(); this.cache = null; }
+  async all() {
+    if (this.cache) return this.cache;
+    try { this.cache = JSON.parse(await fsp.readFile(this.file, "utf8")); }
+    catch (e) { if (e.code !== "ENOENT") throw e; this.cache = []; }
+    return this.cache;
+  }
+  /* fn gets the array, may mutate it, returns a result; the file is rewritten after */
+  update(fn) {
+    const run = async () => {
+      const list = await this.all();
+      const out = await fn(list);
+      const tmp = this.file + "." + process.pid + ".tmp";
+      await fsp.writeFile(tmp, JSON.stringify(list, null, 2));
+      await fsp.rename(tmp, this.file);
+      return out;
+    };
+    const p = this.queue.then(run, run);
+    this.queue = p.catch(() => {});
+    return p;
+  }
+}
+fs.mkdirSync(CFG.dataDir, { recursive: true });
+const orders = new Store("orders");
+const messages = new Store("messages");
+
+/* ---------- helpers ---------- */
+const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
+const BASE_HEADERS = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "X-Frame-Options": "SAMEORIGIN", "Permissions-Policy": "camera=(), microphone=(), geolocation=()" };
+
+function send(res, status, body, headers = {}) {
+  const isObj = typeof body === "object" && !Buffer.isBuffer(body);
+  const data = isObj ? JSON.stringify(body) : body;
+  res.writeHead(status, { ...BASE_HEADERS, ...(isObj ? { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } : {}), ...headers });
+  res.end(data);
+}
+class HttpError extends Error { constructor(status, message, extra) { super(message); this.status = status; this.extra = extra; } }
+
+function clientIp(req) {
+  if (CFG.trustProxy) { const f = req.headers["x-forwarded-for"]; if (f) return String(f).split(",")[0].trim(); }
+  return req.socket.remoteAddress || "?";
+}
+async function readJson(req, limit = 20_000) {
+  if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) throw new HttpError(415, "Send JSON.");
+  let size = 0; const chunks = [];
+  for await (const c of req) { size += c.length; if (size > limit) throw new HttpError(413, "Request too large."); chunks.push(c); }
+  try { const v = JSON.parse(Buffer.concat(chunks).toString("utf8")); if (!v || typeof v !== "object" || Array.isArray(v)) throw 0; return v; }
+  catch { throw new HttpError(400, "Invalid JSON."); }
+}
+/* Same-origin check for anything that changes state (stops other sites posting on a visitor's behalf). */
+function checkOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return; // non-browser clients, or same-origin GET-style
+  let host; try { host = new URL(origin).host; } catch { throw new HttpError(403, "Bad origin."); }
+  const fwd = CFG.trustProxy && req.headers["x-forwarded-host"];
+  if (host !== req.headers.host && host !== fwd) throw new HttpError(403, "Cross-site requests are not allowed.");
+}
+
+/* simple fixed-window rate limiter */
+const buckets = new Map();
+function limit(key, max, windowMs) {
+  const now = Date.now(); let b = buckets.get(key);
+  if (!b || b.reset < now) { b = { n: 0, reset: now + windowMs }; buckets.set(key, b); }
+  if (++b.n > max) throw new HttpError(429, "Too many requests. Please wait a few minutes and try again.", { retryAfter: Math.ceil((b.reset - now) / 1000) });
+}
+setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (b.reset < now) buckets.delete(k); }, 60_000).unref();
+
+const str = (v, max) => (typeof v === "string" ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max) : "");
+const egp = m => "EGP " + (m / 100).toLocaleString("en-EG", { maximumFractionDigits: 2 });
+/* Egyptian mobile, normalised to +201XXXXXXXXX */
+function normPhone(raw) {
+  const d = String(raw || "").replace(/[\s\-().]/g, "").replace(/^00/, "+");
+  const m = d.match(/^(?:\+?20|0)?(1[0125]\d{8})$/);
+  return m ? "+20" + m[1] : null;
+}
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+
+/* ---------- delivery calendar (Cairo time) ---------- */
+function cairoNow() {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: D.timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map(p => [p.type, p.value]));
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: +parts.hour + +parts.minute / 60 };
+}
+function addDays(iso, n) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+const isFriday = iso => new Date(iso + "T12:00:00Z").getUTCDay() === 5;
+function slotsFor(iso) {
+  const now = cairoNow();
+  return D.slots.filter(s => !(s.notFriday && isFriday(iso)) && (iso !== now.date || s.from >= now.hour + D.leadHours));
+}
+function validDates() {
+  const today = cairoNow().date; const out = [];
+  for (let i = 0; i < D.daysAhead; i++) { const d = addDays(today, i); if (slotsFor(d).length) out.push(d); }
+  return out;
+}
+
+/* ---------- pricing: the server is the only source of truth ---------- */
+function priceCart(rawItems) {
+  if (!Array.isArray(rawItems) || !rawItems.length) throw new HttpError(400, "Your cart is empty.");
+  if (rawItems.length > 30) throw new HttpError(400, "Too many different items in one order.");
+  const merged = new Map();
+  for (const it of rawItems) {
+    const p = CATALOG.products.find(x => x.slug === it?.slug);
+    const v = p?.variants.find(x => x.id === it?.variant);
+    if (!p || !v) throw new HttpError(400, "One of the items in your cart is no longer on the menu. Please refresh and try again.");
+    if (p.available === false) throw new HttpError(409, `${p.name} is sold out right now.`);
+    const qty = Math.trunc(Number(it.qty));
+    if (!(qty >= 1 && qty <= 20)) throw new HttpError(400, "Quantities must be between 1 and 20.");
+    const key = p.slug + ":" + v.id;
+    const prev = merged.get(key);
+    merged.set(key, { slug: p.slug, name: p.name, variant: v.id, variantLabel: v.label, unitMinor: v.priceMinor, qty: Math.min(20, (prev?.qty || 0) + qty) });
+  }
+  const items = [...merged.values()].map(i => ({ ...i, lineMinor: i.unitMinor * i.qty }));
+  const subtotalMinor = items.reduce((s, i) => s + i.lineMinor, 0);
+  return { items, subtotalMinor };
+}
+
+/* ---------- notifications (optional, never block the customer) ---------- */
+function notify(kind, record) {
+  const lines = kind === "order"
+    ? [`New order ${record.number}`, `${record.customer.name} · ${record.customer.phone}`, ...record.items.map(i => `${i.qty} × ${i.name} (${i.variantLabel}) = ${egp(i.lineMinor)}`), `Delivery ${egp(record.deliveryMinor)} · Total ${egp(record.totalMinor)} · ${record.paymentLabel}`, `${record.delivery.areaName}: ${record.delivery.address}`, `${record.delivery.date}, ${record.delivery.slotLabel}`, record.notes ? `Notes: ${record.notes}` : ""]
+    : [`New message from ${record.name} (${record.contact})`, `Topic: ${record.topic}`, record.message];
+  const text = lines.filter(Boolean).join("\n") + (CFG.siteUrl ? `\n\n${CFG.siteUrl}/admin.html` : "");
+  const subject = kind === "order" ? `New order ${record.number} · ${egp(record.totalMinor)}` : `New message: ${record.topic}`;
+  const jobs = [];
+  if (CFG.notifyWebhook) jobs.push(fetch(CFG.notifyWebhook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, content: text, kind, record }) }));
+  if (CFG.resendKey && CFG.notifyEmail) jobs.push(fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + CFG.resendKey, "Content-Type": "application/json" }, body: JSON.stringify({ from: CFG.mailFrom, to: CFG.notifyEmail.split(",").map(s => s.trim()), subject, text, ...(kind === "message" && EMAIL_RE.test(record.contact) ? { reply_to: record.contact } : {}) }) }));
+  Promise.allSettled(jobs.map(j => j.then(r => { if (!r.ok) throw new Error("HTTP " + r.status); }))).then(rs => rs.forEach(r => r.status === "rejected" && console.warn(`[notify] ${kind} failed:`, r.reason?.message)));
+}
+
+/* ---------- public API ---------- */
+async function createOrder(req) {
+  checkOrigin(req);
+  limit("order:" + clientIp(req), 8, 10 * 60_000);
+  const b = await readJson(req);
+  if (str(b.website, 100)) return { fake: true }; // honeypot: bots fill hidden fields
+  const errors = {};
+  const c = b.customer || {}, dl = b.delivery || {};
+  const name = str(c.name, 80), phone = normPhone(c.phone), email = str(c.email, 120);
+  if (name.length < 2) errors.name = "Please tell us your name.";
+  if (!phone) errors.phone = "Enter an Egyptian mobile number, like 010 1234 5678.";
+  if (email && !EMAIL_RE.test(email)) errors.email = "That email doesn't look right.";
+  const area = D.areas.find(a => a.id === dl.area);
+  if (!area) errors.area = "Choose your delivery area.";
+  const address = str(dl.address, 200), details = str(dl.details, 120), landmark = str(dl.landmark, 120);
+  if (address.length < 5) errors.address = "Add your street and building.";
+  const dates = validDates();
+  const date = str(dl.date, 10);
+  if (!dates.includes(date)) errors.date = "Choose a delivery day.";
+  const slot = date && dates.includes(date) ? slotsFor(date).find(s => s.id === dl.slot) : null;
+  if (!slot) errors.slot = "Choose an available delivery time.";
+  const pay = D.payments.find(p => p.id === b.payment);
+  if (!pay) errors.payment = "Choose how you'd like to pay.";
+  const notes = str(b.notes, 500);
+
+  const { items, subtotalMinor } = priceCart(b.items);
+  if (subtotalMinor < D.minOrderMinor) throw new HttpError(400, `The minimum order is ${egp(D.minOrderMinor)}.`);
+  if (Object.keys(errors).length) throw new HttpError(422, "Please check the highlighted fields.", { errors });
+
+  const deliveryMinor = subtotalMinor >= D.freeOverMinor ? 0 : area.feeMinor;
+  const record = await orders.update(list => {
+    const today = cairoNow().date.replace(/-/g, "").slice(2);
+    const n = list.filter(o => o.number.startsWith("LK-" + today)).length + 1;
+    const o = {
+      id: crypto.randomUUID(), number: `LK-${today}-${String(n).padStart(3, "0")}`, createdAt: new Date().toISOString(), status: "new",
+      customer: { name, phone, email: email || null },
+      delivery: { areaId: area.id, areaName: area.name, address, details, landmark, date, slot: slot.id, slotLabel: slot.label },
+      items, subtotalMinor, deliveryMinor, totalMinor: subtotalMinor + deliveryMinor, payment: pay.id, paymentLabel: pay.label, notes,
+      history: [{ status: "new", at: new Date().toISOString() }],
+    };
+    list.push(o); return o;
+  });
+  console.log(`[order] ${record.number} ${egp(record.totalMinor)} from ${name}`);
+  notify("order", record);
+  return { ok: true, order: publicOrder(record) };
+}
+const publicOrder = o => ({ number: o.number, createdAt: o.createdAt, status: o.status, customer: { name: o.customer.name, phone: o.customer.phone }, delivery: o.delivery, items: o.items, subtotalMinor: o.subtotalMinor, deliveryMinor: o.deliveryMinor, totalMinor: o.totalMinor, payment: o.payment, paymentLabel: o.paymentLabel, notes: o.notes });
+
+async function createMessage(req) {
+  checkOrigin(req);
+  limit("msg:" + clientIp(req), 5, 10 * 60_000);
+  const b = await readJson(req);
+  if (str(b.website, 100)) return { ok: true };
+  const name = str(b.name, 80), contact = str(b.contact, 120), message = str(b.message, 1000);
+  const TOPICS = ["General question", "Custom or bulk order", "Birthday or event", "Feedback"];
+  const topic = TOPICS.includes(b.topic) ? b.topic : TOPICS[0];
+  const errors = {};
+  if (name.length < 2) errors.name = "Please tell us your name.";
+  const phone = normPhone(contact);
+  if (!contact) errors.contact = "Add a phone number or email so we can reply.";
+  else if (!phone && !EMAIL_RE.test(contact)) errors.contact = "That doesn't look like a valid phone number or email.";
+  if (message.length < 10) errors.message = "Your message needs at least 10 characters.";
+  if (Object.keys(errors).length) throw new HttpError(422, "Please check the highlighted fields.", { errors });
+  const rec = await messages.update(list => { const m = { id: crypto.randomUUID(), createdAt: new Date().toISOString(), name, contact: phone || contact, topic, message, read: false }; list.push(m); return m; });
+  console.log(`[message] from ${name}: ${topic}`);
+  notify("message", rec);
+  return { ok: true };
+}
+
+/* ---------- admin ---------- */
+const sessions = new Map(); // token -> expires
+const SESSION_MS = 12 * 3600_000;
+function cookie(req, name) { const m = (req.headers.cookie || "").match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)")); return m ? m[1] : null; }
+function isSecure(req) { return req.socket.encrypted || (CFG.trustProxy && req.headers["x-forwarded-proto"] === "https"); }
+function requireAdmin(req) {
+  if (!CFG.adminPassword) throw new HttpError(503, "Admin is turned off. Set ADMIN_PASSWORD and restart the server.");
+  const t = cookie(req, "lk_admin"), exp = t && sessions.get(t);
+  if (!exp || exp < Date.now()) { if (t) sessions.delete(t); throw new HttpError(401, "Please sign in."); }
+}
+async function adminLogin(req, res) {
+  checkOrigin(req);
+  if (!CFG.adminPassword) throw new HttpError(503, "Admin is turned off. Set ADMIN_PASSWORD and restart the server.");
+  limit("login:" + clientIp(req), 6, 15 * 60_000);
+  const b = await readJson(req, 2000);
+  const a = crypto.createHash("sha256").update(String(b.password || "")).digest();
+  const e = crypto.createHash("sha256").update(CFG.adminPassword).digest();
+  if (!crypto.timingSafeEqual(a, e)) throw new HttpError(401, "Wrong password.");
+  const token = crypto.randomBytes(32).toString("base64url");
+  sessions.set(token, Date.now() + SESSION_MS);
+  send(res, 200, { ok: true }, { "Set-Cookie": `lk_admin=${token}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=${SESSION_MS / 1000}${isSecure(req) ? "; Secure" : ""}` });
+}
+const STATUSES = ["new", "confirmed", "baking", "out-for-delivery", "delivered", "cancelled"];
+
+async function api(req, res, url) {
+  const p = url.pathname, m = req.method;
+  if (p === "/api/health" && m === "GET") return send(res, 200, { ok: true, time: new Date().toISOString() });
+  if (p === "/api/delivery-slots" && m === "GET") return send(res, 200, { dates: validDates().map(d => ({ date: d, slots: slotsFor(d).map(s => s.id) })) });
+  if (p === "/api/orders" && m === "POST") return send(res, 201, await createOrder(req));
+  if (p === "/api/contact" && m === "POST") return send(res, 201, await createMessage(req));
+
+  if (p === "/api/admin/login" && m === "POST") return adminLogin(req, res);
+  if (p === "/api/admin/logout" && m === "POST") { sessions.delete(cookie(req, "lk_admin")); return send(res, 200, { ok: true }, { "Set-Cookie": "lk_admin=; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=0" }); }
+  if (p.startsWith("/api/admin/")) {
+    requireAdmin(req);
+    if (m !== "GET") checkOrigin(req);
+    if (p === "/api/admin/me" && m === "GET") return send(res, 200, { ok: true });
+    if (p === "/api/admin/orders" && m === "GET") return send(res, 200, { orders: [...await orders.all()].reverse(), statuses: STATUSES });
+    if (p === "/api/admin/messages" && m === "GET") return send(res, 200, { messages: [...await messages.all()].reverse() });
+    let mm;
+    if ((mm = p.match(/^\/api\/admin\/orders\/([\w-]+)$/)) && m === "PATCH") {
+      const b = await readJson(req, 2000);
+      if (!STATUSES.includes(b.status)) throw new HttpError(400, "Unknown status.");
+      const o = await orders.update(list => { const o = list.find(x => x.id === mm[1]); if (!o) return null; if (o.status !== b.status) { o.status = b.status; o.history.push({ status: b.status, at: new Date().toISOString() }); } return o; });
+      return o ? send(res, 200, { order: o }) : send(res, 404, { error: "Order not found." });
+    }
+    if ((mm = p.match(/^\/api\/admin\/messages\/([\w-]+)$/)) && m === "PATCH") {
+      const b = await readJson(req, 2000);
+      const r = await messages.update(list => { const x = list.find(y => y.id === mm[1]); if (x) x.read = !!b.read; return x; });
+      return r ? send(res, 200, { message: r }) : send(res, 404, { error: "Message not found." });
+    }
+  }
+  throw new HttpError(404, "Not found.");
+}
+
+/* ---------- static files ---------- */
+async function serveStatic(req, res, url) {
+  if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed", { Allow: "GET, HEAD" });
+  let rel; try { rel = decodeURIComponent(url.pathname); } catch { return send(res, 400, "Bad request"); }
+  if (rel.endsWith("/")) rel += "index.html";
+  const file = path.join(PUBLIC, path.normalize(rel));
+  if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, "Forbidden");
+  let st; try { st = await fsp.stat(file); } catch { st = null; }
+  if (!st || !st.isFile()) return send(res, 404, "Not found", { "Content-Type": "text/plain; charset=utf-8" });
+  const ext = path.extname(file).toLowerCase();
+  const cache = /\.(webp|png|jpg|woff2|svg|ico)$/.test(ext) ? "public, max-age=604800" : "no-cache";
+  const etag = `W/"${st.size}-${st.mtimeMs | 0}"`;
+  if (req.headers["if-none-match"] === etag) { res.writeHead(304, { ETag: etag, "Cache-Control": cache }); return res.end(); }
+  res.writeHead(200, { ...BASE_HEADERS, "Content-Type": MIME[ext] || "application/octet-stream", "Content-Length": st.size, "Cache-Control": cache, ETag: etag, ...(rel.includes("admin") ? { "X-Robots-Tag": "noindex" } : {}) });
+  if (req.method === "HEAD") return res.end();
+  fs.createReadStream(file).pipe(res);
+}
+
+/* ---------- server ---------- */
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://x");
+  try {
+    if (url.pathname.startsWith("/api/")) await api(req, res, url);
+    else await serveStatic(req, res, url);
+  } catch (e) {
+    if (e instanceof HttpError) return send(res, e.status, { error: e.message, ...(e.extra || {}) }, e.extra?.retryAfter ? { "Retry-After": String(e.extra.retryAfter) } : {});
+    console.error(e);
+    if (!res.headersSent) send(res, 500, { error: "Something went wrong on our side. Please try again." });
+  }
+});
+server.requestTimeout = 15_000;
+if (require.main === module) {
+  server.listen(CFG.port, CFG.host, () => {
+    console.log(`Loki's Cookies running at http://localhost:${CFG.port}`);
+    console.log(`Data folder: ${CFG.dataDir}`);
+    console.log(CFG.adminPassword ? "Admin: /admin.html" : "Admin is OFF (set ADMIN_PASSWORD to turn it on)");
+    if (!CFG.notifyWebhook && !(CFG.resendKey && CFG.notifyEmail)) console.log("Notifications: none set, orders and messages are only saved and shown in admin");
+  });
+}
+module.exports = { server, priceCart, normPhone, validDates, slotsFor };

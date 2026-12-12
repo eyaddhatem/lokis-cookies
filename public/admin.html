@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kitchen dashboard | Loki's Cookies</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="shop.css">
+<style>
+  body{background:var(--color-cream);color:var(--color-cocoa)}
+  .ad-top{position:sticky;top:0;z-index:20;background:var(--color-cocoa);color:var(--color-milk)}
+  .ad-top .in{display:flex;align-items:center;justify-content:space-between;gap:1rem;max-width:80rem;margin:0 auto;padding:.75rem 1.25rem}
+  .ad-brand{display:flex;align-items:center;gap:.75rem;font-family:var(--font-serif);font-size:1.25rem}
+  .ad-brand img{width:2.5rem;height:2.5rem}
+  .ad-wrap{max-width:80rem;margin:0 auto;padding:1.5rem 1.25rem 4rem}
+  .ad-tabs{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+  .ad-tab{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 1.1rem;border-radius:999px;font-weight:700;color:var(--color-choco);background:var(--color-milk);box-shadow:0 0 0 1px var(--color-beige)}
+  .ad-tab[aria-selected="true"]{background:var(--color-choco);color:var(--color-milk);box-shadow:none}
+  .ad-pill{min-width:1.4rem;padding:0 .4rem;border-radius:999px;background:var(--color-berry);color:#fff;font-size:.75rem;line-height:1.4rem;text-align:center}
+  .ad-filters{display:flex;flex-wrap:wrap;gap:.4rem;margin:1.25rem 0}
+  .ad-filter{padding:.4rem .85rem;border-radius:999px;font-size:.9rem;font-weight:700;color:rgb(75 46 36/.75);background:transparent;box-shadow:0 0 0 1px var(--color-beige)}
+  .ad-filter[aria-pressed="true"]{background:var(--color-beige);color:var(--color-choco)}
+  .ad-list{display:grid;gap:1rem}
+  .ad-card{border-radius:1.25rem;background:var(--color-milk);padding:1.25rem;box-shadow:0 12px 32px -18px #4b2e2447,0 0 0 1px rgb(75 46 36/.06)}
+  .ad-card.is-new{box-shadow:inset 4px 0 0 var(--color-berry),0 12px 32px -18px #4b2e2447,0 0 0 1px rgb(75 46 36/.06)}
+  .ad-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}
+  .ad-no{font-weight:800;font-size:1.1rem;color:var(--color-choco)}
+  .ad-meta{font-size:.88rem;color:rgb(75 46 36/.65)}
+  .ad-grid{display:grid;gap:1rem;margin-top:1rem}
+  @media(min-width:900px){.ad-grid{grid-template-columns:1.2fr 1fr 1fr}}
+  .ad-grid h3{font-family:var(--font-sans);font-size:.78rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--color-caramel-deep);margin-bottom:.35rem}
+  .ad-items li{display:flex;justify-content:space-between;gap:1rem;padding:.2rem 0}
+  .ad-tot{display:flex;justify-content:space-between;margin-top:.4rem;padding-top:.4rem;border-top:1px dashed var(--color-beige);font-weight:800}
+  .ad-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--color-beige)}
+  .ad-btn{display:inline-flex;align-items:center;gap:.4rem;min-height:2.5rem;padding:0 1rem;border-radius:999px;font-weight:700;font-size:.92rem;color:var(--color-choco);box-shadow:0 0 0 1px var(--color-beige);background:var(--color-cream)}
+  .ad-btn:hover{background:var(--color-beige)}
+  .ad-btn.dark{background:var(--color-choco);color:var(--color-milk);box-shadow:none}
+  .ad-select{min-height:2.5rem;padding:0 .9rem;border-radius:999px;border:2px solid var(--color-beige);background:var(--color-cream);font-weight:700;color:var(--color-choco)}
+  .st{display:inline-block;padding:.2rem .7rem;border-radius:999px;font-size:.8rem;font-weight:800}
+  .st-new{background:#fbe2de;color:#8c2a1d}.st-confirmed{background:#fdeccd;color:#7a4c0c}.st-baking{background:#f5e0c8;color:#7a4412}.st-out-for-delivery{background:#dfe9fb;color:#1d3f7a}.st-delivered{background:#dcf0e3;color:#1f6b45}.st-cancelled{background:#eee;color:#666}
+  .ad-empty{padding:3rem 1rem;text-align:center;color:rgb(75 46 36/.65)}
+  .ad-login{max-width:24rem;margin:10vh auto 0}
+  .ad-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.75rem;margin-bottom:1.5rem}
+  .ad-stat{border-radius:1.1rem;background:var(--color-milk);padding:1rem 1.1rem;box-shadow:0 0 0 1px var(--color-beige)}
+  .ad-stat b{display:block;font-family:var(--font-serif);font-size:1.7rem;font-weight:600;color:var(--color-choco)}
+  .ad-stat span{font-size:.85rem;color:rgb(75 46 36/.65)}
+  .ad-msg p.body{margin-top:.75rem;white-space:pre-wrap;color:var(--color-choco)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="ad-top"><div class="in"><div class="ad-brand"><img src="images/logo-round.webp" alt="">Kitchen dashboard</div><div style="display:flex;gap:.5rem;align-items:center"><a href="index.html" class="ad-btn" style="background:transparent;color:var(--color-milk);box-shadow:0 0 0 1px rgb(255 255 255/.25)">View site</a><button id="logout" type="button" class="ad-btn" hidden>Sign out</button></div></div></header>
+
+<main class="ad-wrap">
+  <section id="login" class="ad-login lk-card" hidden>
+    <h1 class="text-3xl">Sign in</h1>
+    <p class="lk-sub">Enter the admin password set on the server.</p>
+    <form id="login-form" style="margin-top:1.25rem">
+      <label for="pw" class="font-semibold text-choco">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" required class="mt-2 w-full rounded-2xl border-2 border-beige bg-cream px-4 py-3 text-base text-cocoa transition focus:border-caramel focus:bg-milk focus:outline-none">
+      <p id="login-err" class="lk-err" role="alert"></p>
+      <button type="submit" class="ad-btn dark" style="margin-top:1rem;width:100%;justify-content:center;min-height:3rem">Sign in</button>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div class="ad-stats" id="stats"></div>
+    <div class="ad-tabs" role="tablist">
+      <button type="button" role="tab" id="t-orders" aria-selected="true" aria-controls="p-orders" class="ad-tab">Orders <span id="n-orders" class="ad-pill" hidden></span></button>
+      <button type="button" role="tab" id="t-messages" aria-selected="false" aria-controls="p-messages" class="ad-tab">Messages <span id="n-messages" class="ad-pill" hidden></span></button>
+      <span class="ad-meta" id="updated" style="margin-left:auto" aria-live="polite"></span>
+      <button type="button" id="refresh" class="ad-btn">Refresh</button>
+    </div>
+    <div id="p-orders" role="tabpanel" aria-labelledby="t-orders"><div class="ad-filters" id="filters" role="group" aria-label="Filter orders by status"></div><div class="ad-list" id="orders"></div></div>
+    <div id="p-messages" role="tabpanel" aria-labelledby="t-messages" hidden><div class="ad-list" id="messages" style="margin-top:1.25rem"></div></div>
+  </section>
+  <p id="err" class="lk-alert" role="alert" style="margin-top:1rem"></p>
+</main>
+
+<script src="js/catalog.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const egp=m=>"EGP "+(m/100).toLocaleString("en-EG",{maximumFractionDigits:2});
+const LABEL={"new":"New","confirmed":"Confirmed","baking":"Baking","out-for-delivery":"Out for delivery","delivered":"Delivered","cancelled":"Cancelled"};
+const when=iso=>new Date(iso).toLocaleString("en-GB",{timeZone:"Africa/Cairo",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const day=iso=>new Date(iso+"T12:00:00Z").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
+const waNum=p=>p.replace(/\D/g,"");
+let state={orders:[],messages:[],statuses:Object.keys(LABEL),filter:"open",tab:"orders"};
+
+async function api(path,opt={}){
+  const r=await fetch("api/admin/"+path,{credentials:"same-origin",...opt,headers:{"Content-Type":"application/json",...(opt.headers||{})}});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){show("login");throw new Error("auth")}
+  if(!r.ok)throw new Error(j.error||"Request failed ("+r.status+")");
+  return j;
+}
+function show(which){$("login").hidden=which!=="login";$("app").hidden=which!=="app";$("logout").hidden=which!=="app";if(which==="login")setTimeout(()=>$("pw").focus(),30)}
+function err(msg){$("err").textContent=msg||""}
+
+async function load(){
+  try{
+    const [o,m]=await Promise.all([api("orders"),api("messages")]);
+    state.orders=o.orders;state.statuses=o.statuses;state.messages=m.messages;
+    show("app");err("");render();
+    $("updated").textContent="Updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  }catch(e){if(e.message!=="auth")err(e.message)}
+}
+function render(){
+  const os=state.orders, newN=os.filter(o=>o.status==="new").length, unread=state.messages.filter(m=>!m.read).length;
+  $("n-orders").textContent=newN;$("n-orders").hidden=!newN;$("n-messages").textContent=unread;$("n-messages").hidden=!unread;
+  document.title=(newN+unread?`(${newN+unread}) `:"")+"Kitchen dashboard | Loki's Cookies";
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo"}).format(new Date());
+  const open=os.filter(o=>!["delivered","cancelled"].includes(o.status));
+  const todays=os.filter(o=>o.delivery.date===today&&o.status!=="cancelled");
+  const revenue=os.filter(o=>o.status==="delivered").reduce((s,o)=>s+o.totalMinor,0);
+  $("stats").innerHTML=[[newN,"new orders"],[open.length,"open orders"],[todays.length,"deliveries today"],[egp(revenue),"delivered, all time"]].map(([b,s])=>`<div class="ad-stat"><b>${b}</b><span>${s}</span></div>`).join("");
+  const F=[["open","Open",open.length],["all","All",os.length],...state.statuses.map(s=>[s,LABEL[s],os.filter(o=>o.status===s).length])];
+  $("filters").innerHTML=F.map(([k,l,n])=>`<button type="button" class="ad-filter" data-f="${k}" aria-pressed="${state.filter===k}">${l} · ${n}</button>`).join("");
+  const list=state.filter==="all"?os:state.filter==="open"?open:os.filter(o=>o.status===state.filter);
+  $("orders").innerHTML=list.length?list.map(orderCard).join(""):`<p class="ad-empty">No orders here yet.</p>`;
+  $("messages").innerHTML=state.messages.length?state.messages.map(msgCard).join(""):`<p class="ad-empty">No messages yet.</p>`;
+}
+function orderCard(o){
+  const d=o.delivery,c=o.customer;
+  const waText=`Hi ${c.name.split(" ")[0]}, this is Loki's Cookies about your order ${o.number} (${egp(o.totalMinor)}). `;
+  return `<article class="ad-card ${o.status==="new"?"is-new":""}" aria-labelledby="o-${o.id}">
+  <div class="ad-head"><div><span id="o-${o.id}" class="ad-no">${esc(o.number)}</span> <span class="st st-${o.status}">${LABEL[o.status]}</span><p class="ad-meta">Placed ${when(o.createdAt)}</p></div><p class="font-serif text-2xl font-semibold text-choco">${egp(o.totalMinor)}</p></div>
+  <div class="ad-grid">
+    <div><h3>Items</h3><ul class="ad-items">${o.items.map(i=>`<li><span>${i.qty} × ${esc(i.name)} <span class="ad-meta">(${esc(i.variantLabel)})</span></span><span>${egp(i.lineMinor)}</span></li>`).join("")}</ul>
+      <div class="ad-meta" style="margin-top:.4rem">Subtotal ${egp(o.subtotalMinor)} · Delivery ${o.deliveryMinor?egp(o.deliveryMinor):"free"}</div>
+      <div class="ad-tot"><span>${esc(o.paymentLabel)}</span><span>${egp(o.totalMinor)}</span></div></div>
+    <div><h3>Deliver</h3><p><b>${esc(day(d.date))}</b>, ${esc(d.slotLabel)}</p><p>${esc(d.address)}${d.details?", "+esc(d.details):""}</p><p>${esc(d.areaName)}${d.landmark?` · near ${esc(d.landmark)}`:""}</p></div>
+    <div><h3>Customer</h3><p><b>${esc(c.name)}</b></p><p><a href="tel:${esc(c.phone)}" class="underline">${esc(c.phone)}</a></p>${c.email?`<p><a href="mailto:${esc(c.email)}" class="underline">${esc(c.email)}</a></p>`:""}${o.notes?`<p style="margin-top:.5rem"><b>Notes:</b> ${esc(o.notes)}</p>`:""}</div>
+  </div>
+  <div class="ad-actions"><label class="ad-meta" for="s-${o.id}">Status</label><select id="s-${o.id}" class="ad-select" data-status="${o.id}">${state.statuses.map(s=>`<option value="${s}" ${s===o.status?"selected":""}>${LABEL[s]}</option>`).join("")}</select>
+    <a class="ad-btn" href="tel:${esc(c.phone)}">Call</a><a class="ad-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(waText)}">WhatsApp</a>
+    <span class="ad-meta" style="margin-left:auto">${o.history.length>1?"Last change "+when(o.history[o.history.length-1].at):""}</span></div>
+  </article>`;
+}
+function msgCard(m){
+  const isPhone=/^\+?\d{10,}$/.test(m.contact);
+  return `<article class="ad-card ad-msg ${m.read?"":"is-new"}"><div class="ad-head"><div><span class="ad-no">${esc(m.name)}</span> <span class="st ${m.read?"st-cancelled":"st-new"}">${m.read?"Read":"Unread"}</span><p class="ad-meta">${esc(m.topic)} · ${when(m.createdAt)}</p></div></div>
+  <p class="body">${esc(m.message)}</p>
+  <div class="ad-actions">${isPhone?`<a class="ad-btn" href="tel:${esc(m.contact)}">Call ${esc(m.contact)}</a><a class="ad-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/${waNum(m.contact)}">WhatsApp</a>`:`<a class="ad-btn" href="mailto:${esc(m.contact)}?subject=${encodeURIComponent("Re: "+m.topic)}">Email ${esc(m.contact)}</a>`}
+  <button type="button" class="ad-btn" data-read="${m.id}" data-v="${!m.read}" style="margin-left:auto">Mark as ${m.read?"unread":"read"}</button></div></article>`;
+}
+
+$("login-form").onsubmit=async e=>{
+  e.preventDefault();$("login-err").textContent="";
+  try{const r=await fetch("api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("pw").value})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Sign in failed.");$("pw").value="";load()}
+  catch(x){$("login-err").textContent=x.message}
+};
+$("logout").onclick=async()=>{await fetch("api/admin/logout",{method:"POST"});show("login")};
+$("refresh").onclick=load;
+document.querySelectorAll('[role="tab"]').forEach(t=>t.onclick=()=>{state.tab=t.id.slice(2);document.querySelectorAll('[role="tab"]').forEach(x=>x.setAttribute("aria-selected",x===t));$("p-orders").hidden=state.tab!=="orders";$("p-messages").hidden=state.tab!=="messages"});
+$("filters").onclick=e=>{const b=e.target.closest("[data-f]");if(b){state.filter=b.dataset.f;render()}};
+$("orders").onchange=async e=>{const s=e.target.closest("[data-status]");if(!s)return;s.disabled=true;
+  try{const j=await api("orders/"+s.dataset.status,{method:"PATCH",body:JSON.stringify({status:s.value})});const i=state.orders.findIndex(o=>o.id===j.order.id);state.orders[i]=j.order;render();err("")}catch(x){if(x.message!=="auth")err(x.message);s.disabled=false}};
+$("messages").onclick=async e=>{const b=e.target.closest("[data-read]");if(!b)return;
+  try{const j=await api("messages/"+b.dataset.read,{method:"PATCH",body:JSON.stringify({read:b.dataset.v==="true"})});const i=state.messages.findIndex(m=>m.id===j.message.id);state.messages[i]=j.message;render()}catch(x){if(x.message!=="auth")err(x.message)}};
+if(!/^https?:$/.test(location.protocol)){err("The dashboard needs the server. Run: node server.js, then open http://localhost:3000/admin.html");}
+else{
+  fetch("api/admin/me").then(async r=>{if(r.status===503){const j=await r.json();err(j.error)}else if(r.ok)load();else show("login")}).catch(()=>err("Can't reach the server."));
+  setInterval(()=>{if(!$("app").hidden&&!document.hidden&&!document.querySelector("select:focus"))load()},30000);
+}
+})();
+</script>
+</body>
+</html>
