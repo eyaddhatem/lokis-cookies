@@ -33,7 +33,8 @@ If you open `public/index.html` straight from the folder without the server, the
 |---|---|
 | `ADMIN_PASSWORD` | Turns on the dashboard. Use a long password. |
 | `PORT` | Port to listen on (default `3000`). |
-| `DATA_DIR` | Where orders and messages are stored (default `./data`). |
+| `DATA_DIR` | Where orders and messages are stored (default `./data`). Ignored when Upstash is set. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Store orders and messages in a free Upstash Redis database instead of `data/`. Needed on hosts that wipe their disk, like Render's free plan. |
 | `SITE_URL` | Your public address, added to notifications as a link to the dashboard. |
 | `TRUST_PROXY` | Set to `1` when running behind a host or proxy (Render, Railway, Nginx…) so rate limits see real visitor addresses. |
 | `NOTIFY_WEBHOOK_URL` | Optional. Posts each new order or message to a Slack, Discord, Make or Zapier webhook. |
@@ -50,9 +51,19 @@ Everything lives in **`public/js/catalog.js`**. The website and the server both 
 
 Restart the server after editing.
 
-## Put it online
+## Put it online (free: Render + Upstash)
 
-Any host that runs Node works, for example Render, Railway, Fly.io or a small VPS. Use the start command `node server.js`. Set `ADMIN_PASSWORD` and `TRUST_PROXY=1`, and give the `data/` folder a **persistent disk**, otherwise orders are lost when the host restarts. Use HTTPS (most hosts include it).
+Free hosts like Render wipe their disk every time the site restarts or goes to sleep, so the `data/` folder can't be used there. Instead, the server can keep orders and messages in a free **Upstash Redis** database. Set two settings and it switches over automatically. There's still nothing to install.
+
+1. **Upstash** (keeps the orders). Sign up free at [upstash.com](https://upstash.com) and create a Redis database (any region near Europe, e.g. Frankfurt). On the database page, find the **REST API** section and copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+2. **Render** (runs the site). Sign up at [render.com](https://render.com) with GitHub, then **New → Web Service** and pick this repository.
+   - Language: Node. Build command: leave empty (or `true`). Start command: `node server.js`. Instance type: **Free**.
+   - Environment variables: `ADMIN_PASSWORD` (a long password), `TRUST_PROXY` = `1`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`.
+3. When it's live, open `https://<your-name>.onrender.com/api/health`. It should say `"storage":"redis"`. If it says `"files"`, the two Upstash settings are missing.
+
+The free Render plan sleeps after 15 minutes without visitors. The next visitor waits about a minute while it wakes. Nothing is lost while it sleeps.
+
+Any other Node host works too. Use the start command `node server.js`, set `ADMIN_PASSWORD` and `TRUST_PROXY=1`, and either set the Upstash settings or give `data/` a **persistent disk**. Use HTTPS (most hosts include it).
 
 ## Built-in protections
 
@@ -72,7 +83,7 @@ public/index.html    the website
 public/shop.css      cart, checkout and confirmation styles
 public/admin.html    kitchen dashboard
 public/js/catalog.js menu, prices and delivery settings
-data/                orders.json and messages.json (created when needed)
+data/                orders.json and messages.json (created when needed, unless Upstash is used)
 ```
 
 ## Still to do before launch

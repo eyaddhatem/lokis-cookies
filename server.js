@@ -44,23 +44,67 @@ function loadDotEnv(file) {
   }
 }
 
-/* ---------- storage: one JSON file per collection, atomic writes, serialized ---------- */
+/* ---------- storage ----------
+ * Two backends, same interface:
+ *  - Upstash Redis (when UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are set). Use this on
+ *    free hosts like Render, whose disk is wiped on every restart. Talks to Upstash's REST API with
+ *    plain fetch, so there is still nothing to install. Each record is one field of a Redis hash.
+ *  - JSON files in DATA_DIR (default). One file per collection, atomic writes.
+ * Writes are serialized per collection. */
+const REDIS = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+  ? { url: process.env.UPSTASH_REDIS_REST_URL.replace(/\/$/, ""), token: process.env.UPSTASH_REDIS_REST_TOKEN, prefix: process.env.REDIS_PREFIX || "lokis" }
+  : null;
+async function redis(cmd) {
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch(REDIS.url, { method: "POST", headers: { Authorization: "Bearer " + REDIS.token, "Content-Type": "application/json" }, body: JSON.stringify(cmd), signal: AbortSignal.timeout(8000) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) throw new Error("Upstash: " + (j.error || "HTTP " + r.status));
+      return j.result;
+    } catch (e) { lastErr = e; if (/WRONGPASS|NOAUTH|Unauthorized|HTTP 401/.test(e.message)) break; await new Promise(r => setTimeout(r, 300 * (attempt + 1))); }
+  }
+  throw lastErr;
+}
 class Store {
-  constructor(name) { this.file = path.join(CFG.dataDir, name + ".json"); this.queue = Promise.resolve(); this.cache = null; }
+  constructor(name) {
+    this.name = name; this.file = path.join(CFG.dataDir, name + ".json"); this.queue = Promise.resolve(); this.cache = null;
+    this.saved = new Map(); // redis: id -> JSON last written, so only changed records are sent
+  }
   async all() {
     if (this.cache) return this.cache;
+    if (REDIS) {
+      // If this fails we throw rather than start from an empty list, so nothing is ever overwritten.
+      const flat = (await redis(["HGETALL", `${REDIS.prefix}:${this.name}`])) || [];
+      const list = [];
+      for (let i = 0; i < flat.length; i += 2) { this.saved.set(flat[i], flat[i + 1]); list.push(JSON.parse(flat[i + 1])); }
+      list.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+      return (this.cache = list);
+    }
     try { this.cache = JSON.parse(await fsp.readFile(this.file, "utf8")); }
     catch (e) { if (e.code !== "ENOENT") throw e; this.cache = []; }
     return this.cache;
   }
-  /* fn gets the array, may mutate it, returns a result; the file is rewritten after */
+  async persist(list) {
+    if (REDIS) {
+      const args = [];
+      for (const rec of list) { const j = JSON.stringify(rec); if (this.saved.get(rec.id) !== j) args.push(rec.id, j); }
+      if (!args.length) return;
+      await redis(["HSET", `${REDIS.prefix}:${this.name}`, ...args]);
+      for (let i = 0; i < args.length; i += 2) this.saved.set(args[i], args[i + 1]);
+      return;
+    }
+    const tmp = this.file + "." + process.pid + ".tmp";
+    await fsp.writeFile(tmp, JSON.stringify(list, null, 2));
+    await fsp.rename(tmp, this.file);
+  }
+  /* fn gets the array, may mutate it, returns a result; the change is saved after.
+     If saving fails, the in-memory copy is dropped so it is reloaded from storage next time. */
   update(fn) {
     const run = async () => {
       const list = await this.all();
       const out = await fn(list);
-      const tmp = this.file + "." + process.pid + ".tmp";
-      await fsp.writeFile(tmp, JSON.stringify(list, null, 2));
-      await fsp.rename(tmp, this.file);
+      try { await this.persist(list); } catch (e) { this.cache = null; this.saved.clear(); throw e; }
       return out;
     };
     const p = this.queue.then(run, run);
@@ -68,7 +112,7 @@ class Store {
     return p;
   }
 }
-fs.mkdirSync(CFG.dataDir, { recursive: true });
+if (!REDIS) fs.mkdirSync(CFG.dataDir, { recursive: true });
 const orders = new Store("orders");
 const messages = new Store("messages");
 
@@ -269,7 +313,7 @@ const STATUSES = ["new", "confirmed", "baking", "out-for-delivery", "delivered",
 
 async function api(req, res, url) {
   const p = url.pathname, m = req.method;
-  if (p === "/api/health" && m === "GET") return send(res, 200, { ok: true, time: new Date().toISOString() });
+  if (p === "/api/health" && m === "GET") return send(res, 200, { ok: true, storage: REDIS ? "redis" : "files", time: new Date().toISOString() });
   if (p === "/api/delivery-slots" && m === "GET") return send(res, 200, { dates: validDates().map(d => ({ date: d, slots: slotsFor(d).map(s => s.id) })) });
   if (p === "/api/orders" && m === "POST") return send(res, 201, await createOrder(req));
   if (p === "/api/contact" && m === "POST") return send(res, 201, await createMessage(req));
@@ -332,7 +376,7 @@ server.requestTimeout = 15_000;
 if (require.main === module) {
   server.listen(CFG.port, CFG.host, () => {
     console.log(`Loki's Cookies running at http://localhost:${CFG.port}`);
-    console.log(`Data folder: ${CFG.dataDir}`);
+    console.log(REDIS ? `Storage: Upstash Redis (${new URL(REDIS.url).host})` : `Data folder: ${CFG.dataDir}`);
     console.log(CFG.adminPassword ? "Admin: /admin.html" : "Admin is OFF (set ADMIN_PASSWORD to turn it on)");
     if (!CFG.notifyWebhook && !(CFG.resendKey && CFG.notifyEmail)) console.log("Notifications: none set, orders and messages are only saved and shown in admin");
   });
