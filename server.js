@@ -167,7 +167,7 @@ function normPhone(raw) {
 }
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 
-/* ---------- delivery calendar (Cairo time) ---------- */
+/* ---------- delivery calendar (Egypt time; Africa/Cairo covers Alexandria too) ---------- */
 function cairoNow() {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: D.timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map(p => [p.type, p.value]));
   return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: +parts.hour + +parts.minute / 60 };
