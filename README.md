@@ -45,7 +45,7 @@ Everything lives in **`public/js/catalog.js`**. The website and the server both 
 
 - Prices are in piastres: `7500` = EGP 75.
 - `delivery.freeOverMinor` sets the free-delivery threshold, and `minOrderMinor` sets the minimum order.
-- `delivery.areas` lists the areas and their fees. `slots` lists the delivery windows (`notFriday` hides a slot on Fridays). `leadHours` is how much notice a same-day order needs.
+- `delivery.zones` lists the delivery zones and the fee for each zone. `delivery.areas` lists the areas (English and Arabic name) and which zone each belongs to; an area's fee comes from its zone. `slots` lists the delivery windows (`notFriday` hides a slot on Fridays). `leadHours` is how much notice a same-day order needs.
 - Set `"available": false` on a product to mark it sold out. The server then refuses orders for it.
 
 Restart the server after editing.
