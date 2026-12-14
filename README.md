@@ -52,6 +52,13 @@ Everything lives in **`public/js/catalog.js`**. The website and the server both 
 
 Restart the server after editing.
 
+## Promo codes, pickup and WhatsApp
+
+- **Promo codes** live in **`promos.js`** (next to `server.js`, not in `public/`, so customers can't read the list). Each code has a discount (percentage or fixed), start and end dates (Egypt dates; the end date is the last day it works), an on/off switch, an optional minimum order and usage limit. Customers type the code in the cart or at checkout; the server checks it again when the order is placed and works out the discount itself. One code per order. The kitchen dashboard has a **Promo codes** tab that shows each code's status and how many orders used it.
+- **Pickup** is set in `public/js/catalog.js` under `delivery.pickup`: `enabled` turns it on or off, and `location`, `instructions` and `hours` are shown at checkout. Pickup is always free.
+- **WhatsApp**: the number is `wa` in `SITE` near the top of the script in `public/index.html` (international format, digits only). Every WhatsApp button uses it. "Order via WhatsApp" only opens a chat with the order written out; it is not saved on the website.
+- Free delivery over `freeOverMinor` counts the subtotal after the promo discount.
+
 ## Put it online for free (Render + Google Sheet)
 
 Free hosts like Render wipe their files on every restart, so the `data/` folder can't be used there. Instead the site saves every order and message as a row in a **Google Sheet** you own, which you can also open on your phone. There's still nothing to install.
@@ -109,10 +116,12 @@ vercel.json          Vercel settings
 public/index.html    the website
 public/shop.css      cart, checkout and confirmation styles
 public/admin.html    kitchen dashboard
-public/js/catalog.js menu, prices and delivery settings
+public/js/catalog.js menu, prices, delivery and pickup settings
+public/js/pricing.js order maths shared by the website and the server
+promos.js            promo codes (server only)
 data/                orders.json and messages.json (created when needed, unless a Sheet or Upstash is used)
 ```
 
 ## Still to do before launch
 
-Replace the demo content: real menu, prices, photos, allergens, delivery areas and fees, phone, WhatsApp number, Instagram handle, address and hours (`SITE` near the top of the script in `index.html`). Then remove the "Phase 2 preview" bar at the top of `index.html`.
+Replace the demo content: real menu, prices, photos, allergens, delivery areas and fees, the pickup location, Instagram handle and hours (`SITE` near the top of the script in `index.html`). Then remove the "Phase 2 preview" bar at the top of `index.html`.
