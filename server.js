@@ -451,4 +451,7 @@ if (require.main === module) {
     if (!CFG.notifyWebhook && !(CFG.resendKey && CFG.notifyEmail)) console.log("Notifications: none set, orders and messages are only saved and shown in admin");
   });
 }
-module.exports = { server, handler, priceCart, normPhone, validDates, slotsFor };
+// The export is the request handler itself, so hosts that load this file as the whole app
+// (Vercel's "Node" preset imports it and calls the exported function for every request) work
+// too. The named helpers stay available as properties for api/index.js and tests.
+module.exports = Object.assign(handler, { server, handler, priceCart, normPhone, validDates, slotsFor });
