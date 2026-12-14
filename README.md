@@ -58,6 +58,7 @@ Restart the server after editing.
 - **Pickup** is set in `public/js/catalog.js` under `delivery.pickup`: `enabled` turns it on or off, and `location`, `instructions` and `hours` are shown at checkout. Pickup is always free.
 - **WhatsApp**: the number is `wa` in `SITE` near the top of the script in `public/index.html` (international format, digits only). Every WhatsApp button uses it. "Order via WhatsApp" only opens a chat with the order written out; it is not saved on the website.
 - Free delivery over `freeOverMinor` counts the subtotal after the promo discount.
+- **WhatsApp confirmation (free)**: after an order is placed, the "Order received" page has a green **Get my confirmation on WhatsApp** button. It opens WhatsApp with the full order written out, addressed to the shop's number; the customer just presses send. Turn on a **Greeting message** in the WhatsApp Business app (Settings > Business tools > Greeting message) so they get an instant reply, then confirm the order from the chat. Sending fully automatic messages to customers would need Meta's paid WhatsApp API, so it isn't used.
 
 ## Put it online for free (Render + Google Sheet)
 
