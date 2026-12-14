@@ -30,7 +30,10 @@ const CFG = {
 };
 const PUBLIC = path.join(__dirname, "public");
 const CATALOG = require("./public/js/catalog.js");
+const PRICING = require("./public/js/pricing.js");
+const PROMOS = require("./promos.js");
 const D = CATALOG.delivery;
+const PICKUP = D.pickup && D.pickup.enabled ? D.pickup : null; // null = pickup switched off in catalog.js
 
 function loadDotEnv(file) {
   let txt;
@@ -60,9 +63,10 @@ const SHEET_COLUMNS = {
   orders: [
     ["Order", o => o.number], ["Placed (Cairo time)", o => cairoStamp(o.createdAt)], ["Status", o => o.status],
     ["Name", o => o.customer.name], ["Phone", o => o.customer.phone], ["Email", o => o.customer.email || ""],
-    ["Area", o => o.delivery.areaName], ["Address", o => [o.delivery.address, o.delivery.details, o.delivery.landmark].filter(Boolean).join(", ")],
+    ["Area", o => (o.delivery.method === "pickup" ? "PICKUP (free)" : o.delivery.areaName)],
+    ["Address", o => (o.delivery.method === "pickup" ? "Pickup: " + (o.delivery.location || "") : [o.delivery.address, o.delivery.details, o.delivery.landmark].filter(Boolean).join(", "))],
     ["Delivery day", o => o.delivery.date], ["Time", o => o.delivery.slotLabel],
-    ["Items", o => o.items.map(i => `${i.qty} × ${i.name} (${i.variantLabel})`).join("\n")],
+    ["Items", o => [...o.items.map(i => `${i.qty} × ${i.name} (${i.variantLabel})`), o.promo ? `Promo ${o.promo.code}: -${egpPlain(o.discountMinor)} EGP` : ""].filter(Boolean).join("\n")],
     ["Subtotal (EGP)", o => egpPlain(o.subtotalMinor)], ["Delivery (EGP)", o => egpPlain(o.deliveryMinor)], ["Total (EGP)", o => egpPlain(o.totalMinor)],
     ["Payment", o => o.paymentLabel], ["Notes", o => o.notes || ""],
   ],
@@ -234,13 +238,14 @@ function cairoNow() {
 }
 function addDays(iso, n) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 const isFriday = iso => new Date(iso + "T12:00:00Z").getUTCDay() === 5;
-function slotsFor(iso) {
+function slotsFor(iso, method = "delivery") {
   const now = cairoNow();
-  return D.slots.filter(s => !(s.notFriday && isFriday(iso)) && (iso !== now.date || s.from >= now.hour + D.leadHours));
+  const list = method === "pickup" && PICKUP && Array.isArray(PICKUP.slots) ? PICKUP.slots : D.slots;
+  return list.filter(s => !(s.notFriday && isFriday(iso)) && (iso !== now.date || s.from >= now.hour + D.leadHours));
 }
-function validDates() {
+function validDates(method = "delivery") {
   const today = cairoNow().date; const out = [];
-  for (let i = 0; i < D.daysAhead; i++) { const d = addDays(today, i); if (slotsFor(d).length) out.push(d); }
+  for (let i = 0; i < D.daysAhead; i++) { const d = addDays(today, i); if (slotsFor(d, method).length) out.push(d); }
   return out;
 }
 
@@ -258,17 +263,77 @@ function priceCart(rawItems) {
     if (!(qty >= 1 && qty <= 20)) throw new HttpError(400, "Quantities must be between 1 and 20.");
     const key = p.slug + ":" + v.id;
     const prev = merged.get(key);
-    merged.set(key, { slug: p.slug, name: p.name, variant: v.id, variantLabel: v.label, unitMinor: v.priceMinor, qty: Math.min(20, (prev?.qty || 0) + qty) });
+    merged.set(key, { slug: p.slug, name: p.name, category: p.category, variant: v.id, variantLabel: v.label, unitMinor: v.priceMinor, qty: Math.min(20, (prev?.qty || 0) + qty) });
   }
   const items = [...merged.values()].map(i => ({ ...i, lineMinor: i.unitMinor * i.qty }));
   const subtotalMinor = items.reduce((s, i) => s + i.lineMinor, 0);
   return { items, subtotalMinor };
 }
 
+/* ---------- promo codes (promos.js). Dates are Egypt dates, compared on the server's Egypt clock ---------- */
+const PROMO_MSG = {
+  invalid: "Sorry, this promo code isn't valid.",
+  expired: "This promo code has expired.",
+  notStarted: "This promo code isn't active yet.",
+  usedUp: "This promo code has reached its usage limit.",
+  stacking: "Only one promo code can be used per order.",
+};
+const normCode = v => (typeof v === "string" ? v.trim().toUpperCase().replace(/\s+/g, "").slice(0, 40) : "");
+const findPromo = code => PROMOS.codes.find(p => p.code.toUpperCase() === code);
+function promoState(p, today = cairoNow().date) {
+  if (!p.isActive) return "inactive";
+  if (p.startDate && today < p.startDate) return "scheduled";
+  if (p.expirationDate && today > p.expirationDate) return "expired";
+  return "active";
+}
+const promoUses = (p, list) => list.filter(o => o.promo && o.promo.id === p.id && o.status !== "cancelled").length;
+/* Throws a 422 with errors.promo when the code can't be used. orderList is only needed for codes with a usage limit. */
+function checkPromo(rawCode, { subtotalMinor, orderList } = {}) {
+  const code = normCode(rawCode);
+  const fail = (msg, reason) => { throw new HttpError(422, msg, { errors: { promo: msg }, reason }); };
+  const p = code && findPromo(code);
+  if (!p) fail(PROMO_MSG.invalid, "invalid");
+  const st = promoState(p);
+  if (st === "inactive") fail(PROMO_MSG.invalid, "inactive");
+  if (st === "expired") fail(PROMO_MSG.expired, "expired");
+  if (st === "scheduled") fail(PROMO_MSG.notStarted, "scheduled");
+  if (p.minimumOrderMinor && subtotalMinor != null && subtotalMinor < p.minimumOrderMinor) fail(`This promo code needs an order of at least ${egp(p.minimumOrderMinor)}.`, "minimum");
+  if (p.usageLimit != null && orderList && promoUses(p, orderList) >= p.usageLimit) fail(PROMO_MSG.usedUp, "used-up");
+  return p;
+}
+/* What the browser may know about a code once the customer has typed it correctly. */
+const publicPromo = p => ({ code: p.code, discountType: p.discountType, discountValue: p.discountValue, minimumOrderMinor: p.minimumOrderMinor || 0, maxDiscountMinor: p.maxDiscountMinor || null, eligible: p.eligible || "all", expirationDate: p.expirationDate });
+const promoLabel = p => (p.discountType === "fixed" ? egp(p.discountValue * 100) : p.discountValue + "%");
+function readPromoCodes(b) {
+  const raw = Array.isArray(b.promoCodes) ? b.promoCodes : b.promoCode ? [b.promoCode] : [];
+  const codes = [...new Set(raw.map(normCode).filter(Boolean))];
+  if (codes.length > 1 && !PROMOS.allowStacking) throw new HttpError(422, PROMO_MSG.stacking, { errors: { promo: PROMO_MSG.stacking }, reason: "stacking" });
+  if (codes.length > 5) throw new HttpError(400, "Too many promo codes.");
+  return codes;
+}
+
+/* POST /api/promo { code, items }: checks a code and returns its rule so the page can show the discount.
+   The order itself is priced again on the server when it's placed. */
+async function validatePromo(req) {
+  checkOrigin(req);
+  limit("promo:" + clientIp(req), 30, 10 * 60_000); // stops guessing codes
+  const b = await readJson(req, 10_000);
+  const priced = Array.isArray(b.items) && b.items.length ? priceCart(b.items) : null;
+  const p = findPromo(normCode(b.code));
+  const orderList = p && p.usageLimit != null ? await orders.all() : null;
+  const promo = checkPromo(b.code, { subtotalMinor: priced ? priced.subtotalMinor : null, orderList });
+  const out = { ok: true, promo: publicPromo(promo), message: `Sweet! You've unlocked ${promoLabel(promo)} off your order.` };
+  if (priced) out.quote = PRICING.quote({ lines: priced.items, promos: [promo], method: "pickup", delivery: D });
+  return out;
+}
+
 /* ---------- notifications (optional, never block the customer) ---------- */
 function notify(kind, record) {
   const lines = kind === "order"
-    ? [`New order ${record.number}`, `${record.customer.name} · ${record.customer.phone}`, ...record.items.map(i => `${i.qty} × ${i.name} (${i.variantLabel}) = ${egp(i.lineMinor)}`), `Delivery ${egp(record.deliveryMinor)} · Total ${egp(record.totalMinor)} · ${record.paymentLabel}`, `${record.delivery.areaName}: ${record.delivery.address}`, `${record.delivery.date}, ${record.delivery.slotLabel}`, record.notes ? `Notes: ${record.notes}` : ""]
+    ? [`New order ${record.number}`, `${record.customer.name} · ${record.customer.phone}`, ...record.items.map(i => `${i.qty} × ${i.name} (${i.variantLabel}) = ${egp(i.lineMinor)}`),
+       record.promo ? `Promo ${record.promo.code}: -${egp(record.discountMinor)}` : "",
+       `${record.delivery.method === "pickup" ? "Pickup (free)" : "Delivery " + egp(record.deliveryMinor)} · Total ${egp(record.totalMinor)} · ${record.paymentLabel}`,
+       record.delivery.method === "pickup" ? `Pickup: ${record.delivery.location}` : `${record.delivery.areaName}: ${record.delivery.address}`, `${record.delivery.date}, ${record.delivery.slotLabel}`, record.notes ? `Notes: ${record.notes}` : ""]
     : [`New message from ${record.name} (${record.contact})`, `Topic: ${record.topic}`, record.message];
   const text = lines.filter(Boolean).join("\n") + (CFG.siteUrl ? `\n\n${CFG.siteUrl}/admin.html` : "");
   const subject = kind === "order" ? `New order ${record.number} · ${egp(record.totalMinor)}` : `New message: ${record.topic}`;
@@ -290,32 +355,50 @@ async function createOrder(req) {
   if (name.length < 2) errors.name = "Please tell us your name.";
   if (!phone) errors.phone = "Enter an Egyptian mobile number, like 010 1234 5678.";
   if (email && !EMAIL_RE.test(email)) errors.email = "That email doesn't look right.";
-  const area = D.areas.find(a => a.id === dl.area);
-  if (!area) errors.area = "Choose your delivery area.";
-  const address = str(dl.address, 200), details = str(dl.details, 120), landmark = str(dl.landmark, 120);
-  if (address.length < 5) errors.address = "Add your street and building.";
-  const dates = validDates();
+  const method = dl.method === "pickup" ? "pickup" : "delivery";
+  if (method === "pickup" && !PICKUP) throw new HttpError(422, "Pickup isn't available right now. Please choose home delivery.", { errors: { method: "Pickup isn't available right now. Please choose home delivery." } });
+  const area = method === "delivery" ? D.areas.find(a => a.id === dl.area) : null;
+  if (method === "delivery" && !area) errors.area = "Choose your delivery area.";
+  const address = method === "delivery" ? str(dl.address, 200) : "", details = method === "delivery" ? str(dl.details, 120) : "", landmark = method === "delivery" ? str(dl.landmark, 120) : "";
+  if (method === "delivery" && address.length < 5) errors.address = "Add your street and building.";
+  const dates = validDates(method);
   const date = str(dl.date, 10);
-  if (!dates.includes(date)) errors.date = "Choose a delivery day.";
-  const slot = date && dates.includes(date) ? slotsFor(date).find(s => s.id === dl.slot) : null;
-  if (!slot) errors.slot = "Choose an available delivery time.";
+  if (!dates.includes(date)) errors.date = method === "pickup" ? "Choose a pickup day." : "Choose a delivery day.";
+  const slot = date && dates.includes(date) ? slotsFor(date, method).find(s => s.id === dl.slot) : null;
+  if (!slot) errors.slot = method === "pickup" ? "Choose an available pickup time." : "Choose an available delivery time.";
   const pay = D.payments.find(p => p.id === b.payment);
   if (!pay) errors.payment = "Choose how you'd like to pay.";
   const notes = str(b.notes, 500);
 
   const { items, subtotalMinor } = priceCart(b.items);
   if (subtotalMinor < D.minOrderMinor) throw new HttpError(400, `The minimum order is ${egp(D.minOrderMinor)}.`);
+  // Promo codes: only the code is taken from the browser. Whether it works, and the discount, are decided here.
+  let codes = [];
+  try { codes = readPromoCodes(b); for (const c of codes) checkPromo(c, { subtotalMinor }); } // usage limits are checked again below, while the orders list is locked
+  catch (e) { if (e.extra?.errors?.promo) errors.promo = e.extra.errors.promo; else throw e; }
   if (Object.keys(errors).length) throw new HttpError(422, "Please check the highlighted fields.", { errors });
 
-  const deliveryMinor = subtotalMinor >= D.freeOverMinor ? 0 : area.feeMinor;
   const record = await orders.update(list => {
+    const promos = codes.map(c => checkPromo(c, { subtotalMinor, orderList: list }));
+    const q = PRICING.quote({ lines: items, promos, method, area, delivery: D });
+    if (q.totalMinor < 0 || q.discountMinor > q.subtotalMinor) throw new HttpError(500, "Order total didn't add up.");
     const today = cairoNow().date.replace(/-/g, "").slice(2);
     const n = list.filter(o => o.number.startsWith("LK-" + today)).length + 1;
+    const p0 = promos[0] || null;
     const o = {
       id: crypto.randomUUID(), number: `LK-${today}-${String(n).padStart(3, "0")}`, createdAt: new Date().toISOString(), status: "new",
       customer: { name, phone, email: email || null },
-      delivery: { areaId: area.id, areaName: area.name, address, details, landmark, date, slot: slot.id, slotLabel: slot.label },
-      items, subtotalMinor, deliveryMinor, totalMinor: subtotalMinor + deliveryMinor, payment: pay.id, paymentLabel: pay.label, notes,
+      delivery: method === "pickup"
+        ? { method, areaId: null, areaName: "Pickup", address: "", details: "", landmark: "", location: PICKUP.location, date, slot: slot.id, slotLabel: slot.label }
+        : { method, areaId: area.id, areaName: area.name, address, details, landmark, date, slot: slot.id, slotLabel: slot.label },
+      items,
+      subtotalMinor: q.subtotalMinor,
+      promoCodeId: p0 ? p0.id : null,
+      promo: p0 ? { id: p0.id, code: p0.code, discountType: p0.discountType, discountValue: p0.discountValue } : null,
+      ...(promos.length > 1 ? { promos: promos.map((p, i) => ({ id: p.id, code: p.code, discountMinor: q.promos[i].discountMinor })) } : {}),
+      discountMinor: q.discountMinor,
+      deliveryMinor: q.deliveryMinor, totalMinor: q.totalMinor,
+      payment: pay.id, paymentLabel: method === "pickup" ? pay.pickupLabel || pay.label : pay.label, notes,
       history: [{ status: "new", at: new Date().toISOString() }],
     };
     list.push(o); return o;
@@ -325,7 +408,7 @@ async function createOrder(req) {
   if (SERVERLESS) await sent; // a serverless copy may stop as soon as it replies
   return { ok: true, order: publicOrder(record) };
 }
-const publicOrder = o => ({ number: o.number, createdAt: o.createdAt, status: o.status, customer: { name: o.customer.name, phone: o.customer.phone }, delivery: o.delivery, items: o.items, subtotalMinor: o.subtotalMinor, deliveryMinor: o.deliveryMinor, totalMinor: o.totalMinor, payment: o.payment, paymentLabel: o.paymentLabel, notes: o.notes });
+const publicOrder = o => ({ number: o.number, createdAt: o.createdAt, status: o.status, customer: { name: o.customer.name, phone: o.customer.phone }, delivery: o.delivery, items: o.items, subtotalMinor: o.subtotalMinor, promo: o.promo ? { code: o.promo.code, discountType: o.promo.discountType, discountValue: o.promo.discountValue } : null, discountMinor: o.discountMinor || 0, deliveryMinor: o.deliveryMinor, totalMinor: o.totalMinor, payment: o.payment, paymentLabel: o.paymentLabel, notes: o.notes });
 
 async function createMessage(req) {
   checkOrigin(req);
@@ -382,7 +465,8 @@ const STATUSES = ["new", "confirmed", "baking", "out-for-delivery", "delivered",
 async function api(req, res, url) {
   const p = url.pathname, m = req.method;
   if (p === "/api/health" && m === "GET") return send(res, 200, { ok: true, storage: BACKEND ? BACKEND.label : "files", time: new Date().toISOString() });
-  if (p === "/api/delivery-slots" && m === "GET") return send(res, 200, { dates: validDates().map(d => ({ date: d, slots: slotsFor(d).map(s => s.id) })) });
+  if (p === "/api/delivery-slots" && m === "GET") { const meth = url.searchParams.get("method") === "pickup" ? "pickup" : "delivery"; return send(res, 200, { dates: validDates(meth).map(d => ({ date: d, slots: slotsFor(d, meth).map(s => s.id) })) }); }
+  if (p === "/api/promo" && m === "POST") return send(res, 200, await validatePromo(req));
   if (p === "/api/orders" && m === "POST") return send(res, 201, await createOrder(req));
   if (p === "/api/contact" && m === "POST") return send(res, 201, await createMessage(req));
 
@@ -394,6 +478,13 @@ async function api(req, res, url) {
     if (p === "/api/admin/me" && m === "GET") return send(res, 200, { ok: true });
     if (p === "/api/admin/orders" && m === "GET") return send(res, 200, { orders: [...await orders.all()].reverse(), statuses: STATUSES });
     if (p === "/api/admin/messages" && m === "GET") return send(res, 200, { messages: [...await messages.all()].reverse() });
+    if (p === "/api/admin/promos" && m === "GET") {
+      const list = await orders.all(), today = cairoNow().date;
+      return send(res, 200, { today, allowStacking: !!PROMOS.allowStacking, promos: PROMOS.codes.map(c => {
+        const used = list.filter(o => o.promo && o.promo.id === c.id && o.status !== "cancelled");
+        return { ...c, status: promoState(c, today), usageCount: used.length, discountGivenMinor: used.reduce((s, o) => s + (o.discountMinor || 0), 0) };
+      }) });
+    }
     let mm;
     if ((mm = p.match(/^\/api\/admin\/orders\/([\w-]+)$/)) && m === "PATCH") {
       const b = await readJson(req, 2000);
@@ -470,4 +561,4 @@ if (require.main === module) {
 // The export is the request handler itself, so hosts that load this file as the whole app
 // (Vercel's "Node" preset imports it and calls the exported function for every request) work
 // too. The named helpers stay available as properties for api/index.js and tests.
-module.exports = Object.assign(handler, { server, handler, priceCart, normPhone, validDates, slotsFor });
+module.exports = Object.assign(handler, { server, handler, priceCart, normPhone, validDates, slotsFor, checkPromo, promoState });

@@ -46,6 +46,12 @@
   .ad-stat b{display:block;font-family:var(--font-serif);font-size:1.7rem;font-weight:600;color:var(--color-choco)}
   .ad-stat span{font-size:.85rem;color:rgb(75 46 36/.65)}
   .ad-msg p.body{margin-top:.75rem;white-space:pre-wrap;color:var(--color-choco)}
+  .ad-tag{display:inline-block;padding:.1rem .55rem;border-radius:999px;font-size:.78rem;font-weight:800;background:#dcf0e3;color:#1f6b45}
+  .ad-table{width:100%;border-collapse:collapse;font-size:.95rem}
+  .ad-table th{text-align:left;font-size:.78rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--color-caramel-deep);padding:.5rem .6rem;border-bottom:1px solid var(--color-beige)}
+  .ad-table td{padding:.7rem .6rem;border-bottom:1px solid var(--color-beige);color:var(--color-choco);vertical-align:top}
+  .ad-scroll{overflow-x:auto}
+  .st-active{background:#dcf0e3;color:#1f6b45}.st-scheduled{background:#dfe9fb;color:#1d3f7a}.st-expired,.st-inactive{background:#eee;color:#666}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -69,11 +75,13 @@
     <div class="ad-tabs" role="tablist">
       <button type="button" role="tab" id="t-orders" aria-selected="true" aria-controls="p-orders" class="ad-tab">Orders <span id="n-orders" class="ad-pill" hidden></span></button>
       <button type="button" role="tab" id="t-messages" aria-selected="false" aria-controls="p-messages" class="ad-tab">Messages <span id="n-messages" class="ad-pill" hidden></span></button>
+      <button type="button" role="tab" id="t-promos" aria-selected="false" aria-controls="p-promos" class="ad-tab">Promo codes</button>
       <span class="ad-meta" id="updated" style="margin-left:auto" aria-live="polite"></span>
       <button type="button" id="refresh" class="ad-btn">Refresh</button>
     </div>
     <div id="p-orders" role="tabpanel" aria-labelledby="t-orders"><div class="ad-filters" id="filters" role="group" aria-label="Filter orders by status"></div><div class="ad-list" id="orders"></div></div>
     <div id="p-messages" role="tabpanel" aria-labelledby="t-messages" hidden><div class="ad-list" id="messages" style="margin-top:1.25rem"></div></div>
+    <div id="p-promos" role="tabpanel" aria-labelledby="t-promos" hidden><div class="ad-card" style="margin-top:1.25rem"><div class="ad-scroll" id="promos"></div><p class="ad-meta" style="margin-top:1rem">Codes are set up in <b>promos.js</b> in the website's files (code, discount, start and end dates, on/off, minimum order, usage limit). Dates are Egypt time and the end date is the last day the code works. Usage counts every order that used the code, except cancelled ones.</p></div></div>
   </section>
   <p id="err" class="lk-alert" role="alert" style="margin-top:1rem"></p>
 </main>
@@ -88,7 +96,9 @@ const LABEL={"new":"New","confirmed":"Confirmed","baking":"Baking","out-for-deli
 const when=iso=>new Date(iso).toLocaleString("en-GB",{timeZone:"Africa/Cairo",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 const day=iso=>new Date(iso+"T12:00:00Z").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
 const waNum=p=>p.replace(/\D/g,"");
-let state={orders:[],messages:[],statuses:Object.keys(LABEL),filter:"open",tab:"orders"};
+let state={orders:[],messages:[],promos:[],statuses:Object.keys(LABEL),filter:"open",tab:"orders"};
+const PST={active:"Active",scheduled:"Not started",expired:"Expired",inactive:"Switched off"};
+const dateLong=iso=>iso?new Date(iso+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}):"–";
 
 async function api(path,opt={}){
   const r=await fetch("api/admin/"+path,{credentials:"same-origin",...opt,headers:{"Content-Type":"application/json",...(opt.headers||{})}});
@@ -102,8 +112,8 @@ function err(msg){$("err").textContent=msg||""}
 
 async function load(){
   try{
-    const [o,m]=await Promise.all([api("orders"),api("messages")]);
-    state.orders=o.orders;state.statuses=o.statuses;state.messages=m.messages;
+    const [o,m,pr]=await Promise.all([api("orders"),api("messages"),api("promos").catch(e=>{if(e.message==="auth")throw e;return {promos:[]}})]);
+    state.orders=o.orders;state.statuses=o.statuses;state.messages=m.messages;state.promos=pr.promos||[];
     show("app");err("");render();
     $("updated").textContent="Updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
   }catch(e){if(e.message!=="auth")err(e.message)}
@@ -116,23 +126,24 @@ function render(){
   const open=os.filter(o=>!["delivered","cancelled"].includes(o.status));
   const todays=os.filter(o=>o.delivery.date===today&&o.status!=="cancelled");
   const revenue=os.filter(o=>o.status==="delivered").reduce((s,o)=>s+o.totalMinor,0);
-  $("stats").innerHTML=[[newN,"new orders"],[open.length,"open orders"],[todays.length,"deliveries today"],[egp(revenue),"delivered, all time"]].map(([b,s])=>`<div class="ad-stat"><b>${b}</b><span>${s}</span></div>`).join("");
+  $("stats").innerHTML=[[newN,"new orders"],[open.length,"open orders"],[todays.length,"due today"],[egp(revenue),"delivered, all time"]].map(([b,s])=>`<div class="ad-stat"><b>${b}</b><span>${s}</span></div>`).join("");
   const F=[["open","Open",open.length],["all","All",os.length],...state.statuses.map(s=>[s,LABEL[s],os.filter(o=>o.status===s).length])];
   $("filters").innerHTML=F.map(([k,l,n])=>`<button type="button" class="ad-filter" data-f="${k}" aria-pressed="${state.filter===k}">${l} · ${n}</button>`).join("");
   const list=state.filter==="all"?os:state.filter==="open"?open:os.filter(o=>o.status===state.filter);
   $("orders").innerHTML=list.length?list.map(orderCard).join(""):`<p class="ad-empty">No orders here yet.</p>`;
   $("messages").innerHTML=state.messages.length?state.messages.map(msgCard).join(""):`<p class="ad-empty">No messages yet.</p>`;
+  $("promos").innerHTML=state.promos.length?`<table class="ad-table"><thead><tr><th>Code</th><th>Discount</th><th>Status</th><th>Starts</th><th>Ends</th><th>Min. order</th><th>Used</th><th>Discount given</th></tr></thead><tbody>${state.promos.map(p=>`<tr><td><b>${esc(p.code)}</b></td><td>${p.discountType==="fixed"?egp(p.discountValue*100):esc(p.discountValue)+"%"}${p.eligible&&p.eligible!=="all"?' <span class="ad-meta">(some items)</span>':""}</td><td><span class="st st-${esc(p.status)}">${PST[p.status]||esc(p.status)}</span></td><td>${dateLong(p.startDate)}</td><td>${dateLong(p.expirationDate)}</td><td>${p.minimumOrderMinor?egp(p.minimumOrderMinor):"None"}</td><td>${p.usageCount}${p.usageLimit!=null?" / "+p.usageLimit:""}</td><td>${egp(p.discountGivenMinor)}</td></tr>`).join("")}</tbody></table>`:`<p class="ad-empty">No promo codes set up.</p>`;
 }
 function orderCard(o){
-  const d=o.delivery,c=o.customer;
+  const d=o.delivery,c=o.customer,pk=d.method==="pickup";
   const waText=`Hi ${c.name.split(" ")[0]}, this is Loki's Cookies about your order ${o.number} (${egp(o.totalMinor)}). `;
   return `<article class="ad-card ${o.status==="new"?"is-new":""}" aria-labelledby="o-${o.id}">
   <div class="ad-head"><div><span id="o-${o.id}" class="ad-no">${esc(o.number)}</span> <span class="st st-${o.status}">${LABEL[o.status]}</span><p class="ad-meta">Placed ${when(o.createdAt)}</p></div><p class="font-serif text-2xl font-semibold text-choco">${egp(o.totalMinor)}</p></div>
   <div class="ad-grid">
     <div><h3>Items</h3><ul class="ad-items">${o.items.map(i=>`<li><span>${i.qty} × ${esc(i.name)} <span class="ad-meta">(${esc(i.variantLabel)})</span></span><span>${egp(i.lineMinor)}</span></li>`).join("")}</ul>
-      <div class="ad-meta" style="margin-top:.4rem">Subtotal ${egp(o.subtotalMinor)} · Delivery ${o.deliveryMinor?egp(o.deliveryMinor):"free"}</div>
+      <div class="ad-meta" style="margin-top:.4rem">Subtotal ${egp(o.subtotalMinor)}${o.promo?` · Promo <b>${esc(o.promo.code)}</b> −${egp(o.discountMinor||0)}`:""} · ${pk?"Pickup free":"Delivery "+(o.deliveryMinor?egp(o.deliveryMinor):"free")}</div>
       <div class="ad-tot"><span>${esc(o.paymentLabel)}</span><span>${egp(o.totalMinor)}</span></div></div>
-    <div><h3>Deliver</h3><p><b>${esc(day(d.date))}</b>, ${esc(d.slotLabel)}</p><p>${esc(d.address)}${d.details?", "+esc(d.details):""}</p><p>${esc(d.areaName)}${d.landmark?` · near ${esc(d.landmark)}`:""}</p></div>
+    ${pk?`<div><h3>Pickup <span class="ad-tag">FREE</span></h3><p><b>${esc(day(d.date))}</b>, ${esc(d.slotLabel)}</p><p>Customer collects${d.location?` at ${esc(d.location)}`:""}</p></div>`:`<div><h3>Deliver</h3><p><b>${esc(day(d.date))}</b>, ${esc(d.slotLabel)}</p><p>${esc(d.address)}${d.details?", "+esc(d.details):""}</p><p>${esc(d.areaName)}${d.landmark?` · near ${esc(d.landmark)}`:""}</p></div>`}
     <div><h3>Customer</h3><p><b>${esc(c.name)}</b></p><p><a href="tel:${esc(c.phone)}" class="underline">${esc(c.phone)}</a></p>${c.email?`<p><a href="mailto:${esc(c.email)}" class="underline">${esc(c.email)}</a></p>`:""}${o.notes?`<p style="margin-top:.5rem"><b>Notes:</b> ${esc(o.notes)}</p>`:""}</div>
   </div>
   <div class="ad-actions"><label class="ad-meta" for="s-${o.id}">Status</label><select id="s-${o.id}" class="ad-select" data-status="${o.id}">${state.statuses.map(s=>`<option value="${s}" ${s===o.status?"selected":""}>${LABEL[s]}</option>`).join("")}</select>
@@ -155,7 +166,7 @@ $("login-form").onsubmit=async e=>{
 };
 $("logout").onclick=async()=>{await fetch("api/admin/logout",{method:"POST"});show("login")};
 $("refresh").onclick=load;
-document.querySelectorAll('[role="tab"]').forEach(t=>t.onclick=()=>{state.tab=t.id.slice(2);document.querySelectorAll('[role="tab"]').forEach(x=>x.setAttribute("aria-selected",x===t));$("p-orders").hidden=state.tab!=="orders";$("p-messages").hidden=state.tab!=="messages"});
+document.querySelectorAll('[role="tab"]').forEach(t=>t.onclick=()=>{state.tab=t.id.slice(2);document.querySelectorAll('[role="tab"]').forEach(x=>x.setAttribute("aria-selected",x===t));$("p-orders").hidden=state.tab!=="orders";$("p-messages").hidden=state.tab!=="messages";$("p-promos").hidden=state.tab!=="promos"});
 $("filters").onclick=e=>{const b=e.target.closest("[data-f]");if(b){state.filter=b.dataset.f;render()}};
 $("orders").onchange=async e=>{const s=e.target.closest("[data-status]");if(!s)return;s.disabled=true;
   try{const j=await api("orders/"+s.dataset.status,{method:"PATCH",body:JSON.stringify({status:s.value})});const i=state.orders.findIndex(o=>o.id===j.order.id);state.orders[i]=j.order;render();err("")}catch(x){if(x.message!=="auth")err(x.message);s.disabled=false}};

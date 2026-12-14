@@ -25,6 +25,7 @@
     <nav aria-label="Main" class="hidden md:block"><ul id="nav-d" class="flex items-center gap-1"></ul></nav>
     <div class="flex items-center gap-2">
       <a href="#cookies" class="hidden sm:inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-choco px-5 py-3 font-bold text-milk shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:bg-cocoa hover:shadow-lift" data-ic="bag">Order Now</a>
+      <a id="wa-btn" class="lk-wabtn" target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp"></a>
       <button id="cart-btn" type="button" class="lk-cartbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="cart" aria-label="Cart, 0 items"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span id="cart-count" class="lk-count" hidden>0</span></button>
       <button id="menu-btn" type="button" class="grid size-11 place-items-center rounded-full text-choco hover:bg-beige/70 md:hidden" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu"></button>
     </div>
@@ -34,6 +35,7 @@
     <nav id="mm-panel" aria-label="Mobile" class="relative mx-3 mt-2 -translate-y-3 rounded-[1.75rem] bg-milk p-4 opacity-0 shadow-lift transition-all duration-300">
       <ul id="nav-m" class="flex flex-col"></ul>
       <a href="#cookies" class="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-choco px-6 py-3 font-bold text-milk" data-ic="bag">Order Now</a>
+      <a id="wa-m" class="lk-wa-link mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 py-3 font-bold" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
     </nav>
   </div>
 </header>
@@ -51,12 +53,13 @@
 <div id="loader" class="hidden fixed inset-x-0 top-0 z-[60] h-1 bg-caramel origin-left"></div>
 
 <script src="js/catalog.js"></script>
+<script src="js/pricing.js"></script>
 <script>
 {
 const DATA = window.LOKI_CATALOG;
 const SITE = {
   name:"Loki's Cookies", tagline:"Warm Melted Chocolate Treats",
-  phone:"+20 100 000 0000", wa:"201000000000", ig:"lokiscookies",
+  phone:"+20 155 280 9358", wa:"201552809358", ig:"lokiscookies", /* wa: WhatsApp number in international format, digits only (01552809358 = +20 155 280 9358) */
   address:"Cloud kitchen in Alexandria, Egypt", delivery:"Delivery only, no walk-in shop. We deliver across Alexandria.",
   /* cloud kitchen: the map shows the Alexandria delivery area, not a shop */
   map:{lat:31.2150, lng:29.9550, label:"Alexandria, Egypt"},
@@ -89,6 +92,7 @@ const I={
 const WA='<path fill="currentColor" stroke="none" d="M12 2.2a9.7 9.7 0 0 0-8.3 14.7L2.3 21.8l5-1.3A9.7 9.7 0 1 0 12 2.2Zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .2-1.2c-.1-.2-.3-.2-.5-.3Z"/>';
 const ic=(n,s=24,c="")=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${c}">${n==="whatsapp"?WA:I[n]}</svg>`;
 document.querySelectorAll("[data-ic]").forEach(a=>a.insertAdjacentHTML("afterbegin",ic(a.dataset.ic,19)));
+{const hi=wa("Hello Loki's Cookies! 🍪");const b=document.getElementById("wa-btn");b.href=hi;b.innerHTML=ic("whatsapp",22);const m=document.getElementById("wa-m");m.href=hi;m.insertAdjacentHTML("afterbegin",ic("whatsapp",19))}
 
 const BTN="inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 text-[0.98rem] font-bold transition-all duration-300 hover:-translate-y-0.5";
 const V={primary:"bg-choco text-milk hover:bg-cocoa shadow-soft hover:shadow-lift",secondary:"border-2 border-choco/80 text-choco hover:bg-choco hover:text-milk",caramel:"bg-caramel text-cocoa hover:bg-[#b77a48] shadow-soft",ghost:"text-choco hover:bg-beige/60"};
@@ -200,6 +204,7 @@ function cookies(){
 }
 
 let sel={};
+const prodMsg=(p,v,q)=>`Hello Loki's Cookies! 🍪\nI'd like to order:\n${q} × ${p.name} (${v.label}) = ${egp(v.priceMinor*q)}\n\nIs it available?`;
 function product(p){
   const c=CAT(p.category); sel={v:p.variants[0].id,q:1,img:0,p};
   const related=[...DATA.products.filter(x=>x.slug!==p.slug&&x.category===p.category),...DATA.products.filter(x=>x.slug!==p.slug&&x.category!==p.category&&x.bestSeller)].slice(0,3);
@@ -223,6 +228,7 @@ function product(p){
           <button type="button" data-q="1" class="grid size-12 place-items-center rounded-full text-choco hover:bg-beige disabled:opacity-40" aria-label="Increase quantity">${ic("plus",20)}</button></div></div>
           <div class="ml-auto text-right"><span class="block text-sm text-choco/65">Total</span><span id="total" class="font-serif text-3xl font-semibold text-choco">${egp(p.variants[0].priceMinor)}</span></div></div>
         <button id="add" type="button" class="${BTN} ${V.primary} mt-6 w-full text-base">${ic("bag",20)}Add to cart</button>
+        <a id="wa-prod" href="${wa(prodMsg(p,p.variants[0],1))}" target="_blank" rel="noopener noreferrer" class="lk-wa-alt mt-3">${ic("whatsapp",20)} Order on WhatsApp</a>
         <div id="notice" aria-live="polite"></div>
       </div>
       <div class="mt-8 divide-y divide-beige rounded-[1.75rem] bg-milk px-6 shadow-soft ring-1 ring-choco/5">
@@ -269,7 +275,7 @@ function contact(){
     <div data-reveal class="overflow-hidden rounded-[1.75rem] bg-milk shadow-soft ring-1 ring-choco/5">${mapEmbed()}<a href="https://www.google.com/maps/search/?api=1&query=Alexandria%2C%20Egypt" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 p-4 font-semibold text-choco hover:text-caramel-deep">${ic("pin",18,"text-caramel")}We deliver across ${esc(SITE.map.label)}</a></div>
     <div data-reveal class="rounded-[1.75rem] bg-choco p-6 text-milk shadow-soft sm:p-7"><div class="flex items-center gap-3">${ic("clock",22,"text-caramel")}<h2 class="text-2xl !text-milk">Business hours</h2></div><dl class="mt-4 divide-y divide-white/10">${SITE.hours.map(([d,t])=>`<div class="flex justify-between gap-4 py-3"><dt class="text-milk/80">${d}</dt><dd class="font-semibold">${t}</dd></div>`).join("")}</dl></div>
     <div data-reveal class="relative overflow-hidden rounded-[1.75rem] bg-beige/70 p-6 sm:p-7"><p class="max-w-[60%] font-serif text-xl text-choco [font-variation-settings:'SOFT'_100]">Custom boxes for birthdays, offices and events, just ask!</p><img src="images/loki-tray.webp" alt="" class="absolute -bottom-6 -right-2 w-36"></div>
-    ${demo("Phone, street address, handle and hours are placeholders")}
+    ${demo("Instagram handle and hours are still placeholders")}
   </aside>`,"grid gap-8 py-16 sm:py-20 lg:grid-cols-[1.25fr_1fr]");
 }
 
@@ -283,7 +289,7 @@ function footer(){
     ${col("Explore",NAV.map(([h,l])=>`<li><a href="#${h}" class="hover:text-caramel">${l}</a></li>`).join(""))}
     ${col("Our cookies",DATA.categories.map(c=>`<li><a href="#cookies-${c.slug==="cookie-boxes"?"boxes":c.slug}" class="hover:text-caramel">${c.name}</a></li>`).join(""))}
     ${col("Contact",`<li class="flex gap-3">${ic("phone",20,"mt-0.5 shrink-0 text-caramel")}<span>${SITE.phone}</span></li><li class="flex gap-3">${ic("pin",20,"mt-0.5 shrink-0 text-caramel")}<span>${SITE.address}</span></li><li class="flex gap-3">${ic("clock",20,"mt-0.5 shrink-0 text-caramel")}<span>${SITE.hours.map(([d,t])=>`<span class="block">${d}: ${t}</span>`).join("")}</span></li>`)}`,"grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]")+
-  `<div class="border-t border-white/10">${wrap(`<p>© ${new Date().getFullYear()} Loki's Cookies. All rights reserved.</p><p>Contact details and hours are placeholders until confirmed.</p>`,"flex flex-col gap-2 py-6 text-sm text-milk/60 sm:flex-row sm:items-center sm:justify-between")}</div>`;
+  `<div class="border-t border-white/10">${wrap(`<p>© ${new Date().getFullYear()} Loki's Cookies. All rights reserved.</p><p>Instagram handle and hours are placeholders until confirmed.</p>`,"flex flex-col gap-2 py-6 text-sm text-milk/60 sm:flex-row sm:items-center sm:justify-between")}</div>`;
 }
 
 /* ---------- Phase 2: cart, checkout, orders ---------- */
@@ -296,28 +302,43 @@ let cart=cleanCart(LS.get(CART_KEY,[]));
 const lineOf=l=>{const p=P(l.slug),v=p.variants.find(x=>x.id===l.v);return{p,v,total:v.priceMinor*l.q}};
 const subtotal=()=>cart.reduce((s,l)=>s+lineOf(l).total,0);
 const itemCount=()=>cart.reduce((s,l)=>s+l.q,0);
-const feeFor=(areaId,sub=subtotal())=>{const a=DLV.areas.find(x=>x.id===areaId);if(!a)return null;return sub>=DLV.freeOverMinor?0:a.feeMinor};
-function setCart(next){cart=cleanCart(next);LS.set(CART_KEY,cart);renderCart();if(location.hash==="#checkout"){if(cart.length)renderSummary();else route()}}
+/* prices: the same maths as the server (js/pricing.js); the server recalculates every order anyway */
+const PR=window.LOKI_PRICING;
+const PICK=DLV.pickup&&DLV.pickup.enabled?DLV.pickup:null; // pickup can be switched off in catalog.js
+const PROMO_KEY="loki-promo";
+let promo=LS.get(PROMO_KEY,null); // a code the server accepted: {code,discountType,discountValue,...}
+const promoUI={msg:"",ok:false,draft:""};
+const cartLines=()=>cart.map(l=>{const{p,total}=lineOf(l);return{slug:p.slug,category:p.category,lineMinor:total}});
+const areaOf=id=>DLV.areas.find(a=>a.id===id)||null;
+const quoteNow=(method=co.method,areaId=co.area)=>PR.quote({lines:cartLines(),promos:promo?[promo]:[],method:method==="pickup"?"pickup":"delivery",area:method==="pickup"?null:areaOf(areaId),delivery:DLV});
+const promoOff=p=>p.discountType==="fixed"?egp(p.discountValue*100):p.discountValue+"%";
+function setCart(next){cart=cleanCart(next);if(!cart.length)promoUI.msg="";LS.set(CART_KEY,cart);renderCart();if(location.hash==="#checkout"){if(cart.length)renderSummary();else route()}}
 function addToCart(slug,v,q){const n=cart.map(l=>({...l})),l=n.find(x=>x.slug===slug&&x.v===v);l?l.q=Math.min(20,l.q+q):n.push({slug,v,q});setCart(n);const c=document.getElementById("cart-count");c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump")}
 addEventListener("storage",e=>{if(e.key===CART_KEY){cart=cleanCart(LS.get(CART_KEY,[]));renderCart();if(location.hash==="#checkout")cart.length?renderSummary():route()}});
 
 const thumb=(p,extra="")=>{const im=p.images[0];return `<span class="lk-thumb ${im.kind==="illustration"?"is-illu":""}"><img src="${esc(im.src)}" alt="" loading="lazy">${extra}</span>`};
 const freeBar=s=>{const left=DLV.freeOverMinor-s,pct=Math.min(100,Math.round(s/DLV.freeOverMinor*100));return left>0?`<div class="lk-free"><p>Add <b>${egp(left)}</b> more for free delivery</p><div class="lk-bar" role="progressbar" aria-label="Progress to free delivery" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div></div>`:`<div class="lk-free is-done"><p>${ic("check",17)} You've unlocked free delivery</p><div class="lk-bar" aria-hidden="true"><span style="width:100%"></span></div></div>`};
+function promoBox(id){
+  const q=quoteNow(), info=promo&&q.promos[0], st=promoUI.msg?` ${promoUI.ok?"is-ok":"is-err"}`:"";
+  return `<div class="lk-promo">${promo?`<div class="lk-promo-on"><span>${ic("check",17)}<span><b>${esc(promo.code)}</b> · ${promoOff(promo)} off</span></span><button type="button" class="lk-remove" data-promo-rm aria-label="Remove promo code ${esc(promo.code)}">Remove</button></div>${info&&info.belowMinimum?`<p class="lk-warn">Add ${egp(promo.minimumOrderMinor-q.subtotalMinor)} more to use ${esc(promo.code)}.</p>`:""}`:""}
+  <label for="${id}" class="lk-promo-l">${promo?"Have another code?":"Promo code"}</label><div class="lk-promo-row"><input id="${id}" data-promo-in type="text" placeholder="Enter your promo code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" value="${esc(promoUI.draft)}" aria-describedby="${id}-msg"><button type="button" data-promo-apply>Apply</button></div>
+  <p id="${id}-msg" class="lk-promo-msg${st}" role="status" aria-live="polite">${promoUI.msg?ic(promoUI.ok?"check":"close",16)+esc(promoUI.msg):""}</p></div>`;
+}
 const stepper=(i,q,label)=>`<div class="lk-step" role="group" aria-label="Quantity of ${esc(label)}"><button type="button" data-cq="${i}" data-d="-1" aria-label="Decrease quantity" ${q<=1?"disabled":""}>${ic("minus",16)}</button><output>${q}</output><button type="button" data-cq="${i}" data-d="1" aria-label="Increase quantity" ${q>=20?"disabled":""}>${ic("plus",16)}</button></div>`;
 const emptyCart=(close)=>`<div class="lk-empty"><img src="images/loki-think.webp" alt=""><p class="lk-empty-t">Your cart is empty</p><p>Let's fix that. Every cookie is baked fresh on the day it's delivered.</p><a href="#cookies" class="${BTN} ${V.primary} mt-3" ${close?"data-close":""}>Browse cookies ${ic("arrow",18)}</a></div>`;
 
 /* drawer */
 const drawer=document.getElementById("cart"), cartBtn=document.getElementById("cart-btn");
 function renderCart(){
-  const n=itemCount(), s=subtotal(), c=document.getElementById("cart-count");
+  const n=itemCount(), s=subtotal(), q=quoteNow(), c=document.getElementById("cart-count");
   c.textContent=n>99?"99+":n; c.hidden=!n;
   cartBtn.setAttribute("aria-label",`Cart, ${n} ${n===1?"item":"items"}`);
   document.getElementById("cart-title-n").textContent=n?`(${n})`:"";
   const body=document.getElementById("cart-body"), foot=document.getElementById("cart-foot");
   if(!cart.length){body.innerHTML=emptyCart(true);foot.innerHTML="";return}
-  body.innerHTML=freeBar(s)+`<ul class="lk-lines">${cart.map((l,i)=>{const{p,v,total}=lineOf(l);return `<li class="lk-line"><a href="#cookie-${p.slug}" data-close tabindex="-1" aria-hidden="true">${thumb(p)}</a><div><a href="#cookie-${p.slug}" data-close class="lk-line-name">${esc(p.name)}</a><p class="lk-line-meta">${esc(v.label)} · ${egp(v.priceMinor)} each</p><div class="lk-line-row">${stepper(i,l.q,p.name+", "+v.label)}<button type="button" class="lk-remove" data-rm="${i}" aria-label="Remove ${esc(p.name)}, ${esc(v.label)}">Remove</button></div></div><p class="lk-line-total">${egp(total)}</p></li>`}).join("")}</ul>`;
+  body.innerHTML=freeBar(q.afterDiscountMinor)+`<ul class="lk-lines">${cart.map((l,i)=>{const{p,v,total}=lineOf(l);return `<li class="lk-line"><a href="#cookie-${p.slug}" data-close tabindex="-1" aria-hidden="true">${thumb(p)}</a><div><a href="#cookie-${p.slug}" data-close class="lk-line-name">${esc(p.name)}</a><p class="lk-line-meta">${esc(v.label)} · ${egp(v.priceMinor)} each</p><div class="lk-line-row">${stepper(i,l.q,p.name+", "+v.label)}<button type="button" class="lk-remove" data-rm="${i}" aria-label="Remove ${esc(p.name)}, ${esc(v.label)}">Remove</button></div></div><p class="lk-line-total">${egp(total)}</p></li>`}).join("")}</ul>`+promoBox("cart-promo");
   const low=s<DLV.minOrderMinor;
-  foot.innerHTML=`<div class="lk-sum-row"><span>Subtotal</span><b>${egp(s)}</b></div><p class="lk-small">${s>=DLV.freeOverMinor?"Delivery is on us.":"Delivery fee depends on your area and is added at checkout."}</p>${low?`<p class="lk-warn">The minimum order is ${egp(DLV.minOrderMinor)}. Add ${egp(DLV.minOrderMinor-s)} more to check out.</p>`:""}<a href="#checkout" data-close class="${BTN} ${V.primary} w-full text-base ${low?"lk-disabled":""}" ${low?'aria-disabled="true"':""}>Checkout ${ic("arrow",18)}</a><button type="button" data-close class="lk-link">Continue shopping</button>`;
+  foot.innerHTML=`${q.discountMinor?`<div class="lk-rows lk-rows-tight"><div><span>Products subtotal</span><span>${egp(s)}</span></div><div class="lk-disc"><span>Promo ${esc(promo.code)} (−${promoOff(promo)})</span><span>−${egp(q.discountMinor)}</span></div></div>`:""}<div class="lk-sum-row"><span>${q.discountMinor?"After discount":"Subtotal"}</span><b>${egp(q.afterDiscountMinor)}</b></div><p class="lk-small">${q.afterDiscountMinor>=DLV.freeOverMinor?"Delivery is on us.":"Delivery fee depends on your area and is added at checkout."}${PICK?" Pickup is always free.":""}</p>${low?`<p class="lk-warn">The minimum order is ${egp(DLV.minOrderMinor)}. Add ${egp(DLV.minOrderMinor-s)} more to check out.</p>`:""}<a href="#checkout" data-close class="${BTN} ${V.primary} w-full text-base ${low?"lk-disabled":""}" ${low?'aria-disabled="true"':""}>Checkout ${ic("arrow",18)}</a><button type="button" data-close class="lk-link">Continue shopping</button>`;
 }
 let cartOpen=false, cartReturn=null;
 function openCart(){if(cartOpen)return;if(open)closeMenu();cartOpen=true;cartReturn=document.activeElement;renderCart();drawer.hidden=false;document.body.style.overflow="hidden";cartBtn.setAttribute("aria-expanded","true");requestAnimationFrame(()=>requestAnimationFrame(()=>drawer.classList.add("is-open")));setTimeout(()=>document.getElementById("cart-x").focus(),60)}
@@ -336,8 +357,8 @@ function toast(msg){const t=document.getElementById("toast");t.innerHTML=`${ic("
 /* delivery calendar, in Egypt time (Africa/Cairo, same clock as Alexandria; the server checks the same rules) */
 function cairoNow(){const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:DLV.timeZone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{date:`${p.year}-${p.month}-${p.day}`,hour:+p.hour+ +p.minute/60}}
 const addDays=(iso,n)=>{const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
-const slotsFor=iso=>{const n=cairoNow(),fri=new Date(iso+"T12:00:00Z").getUTCDay()===5;return DLV.slots.filter(s=>!(s.notFriday&&fri)&&(iso!==n.date||s.from>=n.hour+DLV.leadHours))};
-const deliveryDates=()=>{const t=cairoNow().date,o=[];for(let i=0;i<DLV.daysAhead;i++){const d=addDays(t,i);if(slotsFor(d).length)o.push(d)}return o};
+const slotsFor=(iso,m=co.method)=>{const n=cairoNow(),fri=new Date(iso+"T12:00:00Z").getUTCDay()===5,list=m==="pickup"&&PICK&&Array.isArray(PICK.slots)?PICK.slots:DLV.slots;return list.filter(s=>!(s.notFriday&&fri)&&(iso!==n.date||s.from>=n.hour+DLV.leadHours))};
+const deliveryDates=(m=co.method)=>{const t=cairoNow().date,o=[];for(let i=0;i<DLV.daysAhead;i++){const d=addDays(t,i);if(slotsFor(d,m).length)o.push(d)}return o};
 const fmtDate=(iso,opt)=>new Date(iso+"T12:00:00Z").toLocaleDateString("en-GB",{...opt,timeZone:"UTC"});
 const dayName=iso=>{const t=cairoNow().date;return iso===t?"Today":iso===addDays(t,1)?"Tomorrow":fmtDate(iso,{weekday:"long"})};
 const longDate=iso=>`${dayName(iso)==="Today"||dayName(iso)==="Tomorrow"?dayName(iso)+", ":""}${fmtDate(iso,{weekday:"long",day:"numeric",month:"long"})}`;
@@ -352,49 +373,68 @@ function cf(id,label,{attrs="",tag="input",hint="",full=false,opt=false,options=
   const ctl=tag==="select"?`<select id="co-${id}" name="${id}" ${desc} class="${INP}">${options}</select>`:tag==="textarea"?`<textarea id="co-${id}" name="${id}" rows="3" ${attrs} ${desc} class="${INP} resize-y"></textarea>`:`<input id="co-${id}" name="${id}" ${attrs} ${desc} class="${INP}">`;
   return `<div class="${full?"lk-full":""}"><label for="co-${id}" class="font-semibold text-choco">${label}${opt?' <span class="lk-normal text-choco/60">(optional)</span>':""}</label>${ctl}${hint?`<p id="co-${id}-hint" class="lk-hint">${hint}</p>`:""}<p id="co-${id}-err" class="lk-err"></p></div>`;
 }
+const dateChips=dates=>dates.map(d=>`<label class="lk-chip"><input type="radio" name="date" value="${d}" ${co.date===d?"checked":""}><span><b>${dayName(d)}</b><small>${fmtDate(d,{day:"numeric",month:"short"})}</small></span></label>`).join("")||`<p class="lk-empty-slots">No ${co.method==="pickup"?"pickup":"delivery"} days available right now.</p>`;
+const whenSub=()=>co.method==="pickup"?`Choose when you'll collect, with at least ${DLV.leadHours} hours' notice.`:`We deliver in time windows every day, with at least ${DLV.leadHours} hours' notice.`;
+const payOpts=()=>DLV.payments.map(p=>{const pk=co.method==="pickup";return `<label class="lk-opt"><input type="radio" name="payment" value="${p.id}" ${co.payment===p.id?"checked":""}><span><b>${esc(pk&&p.pickupLabel||p.label)}</b><small>${esc(pk&&p.pickupNote||p.note)}</small></span></label>`}).join("");
 const slotChips=date=>{if(!date)return `<p class="lk-empty-slots">Pick a day first to see delivery times.</p>`;const s=slotsFor(date);return s.length?s.map(x=>`<label class="lk-chip"><input type="radio" name="slot" value="${x.id}" ${co.slot===x.id?"checked":""}><span><b>${esc(x.label)}</b></span></label>`).join(""):`<p class="lk-empty-slots">No times left on this day. Please choose another.</p>`};
 function checkout(){
   if(!cart.length)return wrap(emptyCart(false),"py-20");
   const saved=LS.get(DETAILS_KEY,null);
   co={...(saved||{}),remember:true,date:null,slot:null,payment:"cash",notes:""};
+  co.method=co.method==="pickup"&&PICK?"pickup":"delivery";
+  const pickup=co.method==="pickup";
   const dates=deliveryDates(); if(dates.length){co.date=dates[0]}
   const sec=(n,t,sub,body)=>`<section class="lk-card" aria-labelledby="co-s${n}"><h2 id="co-s${n}" class="lk-h"><span class="lk-num" aria-hidden="true">${n}</span>${t}</h2>${sub?`<p class="lk-sub">${sub}</p>`:""}${body}</section>`;
-  return `<section class="relative overflow-hidden bg-beige/55"><div aria-hidden="true" class="bg-dots absolute inset-0 opacity-50"></div>${wrap(`<nav aria-label="Breadcrumb" class="text-sm"><ol class="flex flex-wrap items-center gap-2 text-choco/60"><li><a href="#cookies" class="hover:text-choco">Our Cookies</a></li><li aria-hidden="true">/</li><li><button type="button" data-open-cart class="hover:text-choco">Cart</button></li><li aria-hidden="true">/</li><li aria-current="page" class="font-semibold text-choco">Checkout</li></ol></nav><h1 class="mt-4 text-[2.6rem] sm:text-6xl">Checkout</h1><p class="mt-3 max-w-2xl text-lg text-choco/80">A few details and your cookies go into the oven. You pay when they arrive.</p>`,"relative animate-fade-up pt-12 pb-12 sm:pt-16 sm:pb-16")}</section>`+
+  return `<section class="relative overflow-hidden bg-beige/55"><div aria-hidden="true" class="bg-dots absolute inset-0 opacity-50"></div>${wrap(`<nav aria-label="Breadcrumb" class="text-sm"><ol class="flex flex-wrap items-center gap-2 text-choco/60"><li><a href="#cookies" class="hover:text-choco">Our Cookies</a></li><li aria-hidden="true">/</li><li><button type="button" data-open-cart class="hover:text-choco">Cart</button></li><li aria-hidden="true">/</li><li aria-current="page" class="font-semibold text-choco">Checkout</li></ol></nav><h1 class="mt-4 text-[2.6rem] sm:text-6xl">Checkout</h1><p class="mt-3 max-w-2xl text-lg text-choco/80">A few details and your cookies go into the oven. You pay ${PICK?"on delivery or at pickup":"when they arrive"}.</p>`,"relative animate-fade-up pt-12 pb-12 sm:pt-16 sm:pb-16")}</section>`+
   wrap(`<form id="co-form" novalidate class="lk-co"><div class="lk-stack">
     ${ONLINE?"":`<p class="lk-note">${ic("whatsapp",20)}<span><b>You're viewing the site as a local file,</b> so this order will be sent to us on WhatsApp. Run the server (see README) to take orders online.</span></p>`}
     ${sec(1,"Your details","We'll call or WhatsApp this number to confirm your order.",`<div class="lk-grid">${cf("name","Full name",{attrs:'autocomplete="name" maxlength="80"'})}${cf("phone","Mobile number",{attrs:'type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="010 1234 5678"'})}${cf("email","Email",{attrs:'type="email" autocomplete="email" maxlength="120"',opt:true,hint:"For an order receipt, if you'd like one.",full:true})}</div>`)}
-    ${sec(2,"Delivery address","",`<div class="lk-grid">${cf("area","Area",{tag:"select",options:`<option value="">Choose your area</option>`+DLV.zones.map(z=>`<optgroup label="${esc(z.name)} · ${esc(z.nameAr)} · ${egp(z.feeMinor)}">${DLV.areas.filter(a=>a.zone===z.id).map(a=>`<option value="${a.id}">${esc(a.name)} · ${esc(a.nameAr)}</option>`).join("")}</optgroup>`).join(""),hint:`Free delivery on orders over ${egp(DLV.freeOverMinor)}.`,full:true})}${cf("address","Street and building",{attrs:'autocomplete="street-address" maxlength="200" placeholder="12 Road 9, Building 4"',full:true})}${cf("details","Floor and apartment",{attrs:'maxlength="120" placeholder="3rd floor, apt 7"',opt:true})}${cf("landmark","Nearby landmark",{attrs:'maxlength="120"',opt:true})}</div>`)}
-    ${sec(3,"Delivery time",`We deliver ${DATA.delivery.slots.length?"in time windows":""} every day, with at least ${DLV.leadHours} hours' notice.`,`<fieldset class="lk-group"><legend>Day</legend><div id="co-date-g" class="lk-chips">${dates.map(d=>`<label class="lk-chip"><input type="radio" name="date" value="${d}" ${co.date===d?"checked":""}><span><b>${dayName(d)}</b><small>${fmtDate(d,{day:"numeric",month:"short"})}</small></span></label>`).join("")||'<p class="lk-empty-slots">No delivery days available right now.</p>'}</div><p id="co-date-err" class="lk-err"></p></fieldset><fieldset class="lk-group"><legend>Time</legend><div id="co-slot-g" class="lk-chips">${slotChips(co.date)}</div><p id="co-slot-err" class="lk-err"></p></fieldset>`)}
-    ${sec(4,"Payment","No card needed online.",`<fieldset class="lk-group"><legend class="sr-only">Payment method</legend><div id="co-payment-g" class="lk-opts">${DLV.payments.map(p=>`<label class="lk-opt"><input type="radio" name="payment" value="${p.id}" ${co.payment===p.id?"checked":""}><span><b>${esc(p.label)}</b><small>${esc(p.note)}</small></span></label>`).join("")}</div><p id="co-payment-err" class="lk-err"></p></fieldset><div class="lk-grid">${cf("notes","Notes for the kitchen or driver",{tag:"textarea",attrs:'maxlength="500" placeholder="Gift message, gate code, flavours for your box…"',opt:true,full:true})}</div><label class="lk-check"><input id="co-remember" type="checkbox" ${co.remember?"checked":""}> Remember my details on this device</label>`)}
+    ${sec(2,PICK?"Delivery or pickup":"Delivery address","",`${PICK?`<fieldset class="lk-group"><legend class="sr-only">How would you like to get your order?</legend><div id="co-method-g" class="lk-methods">
+      <label class="lk-method"><input type="radio" name="method" value="delivery" ${pickup?"":"checked"}><span><span class="lk-method-ic" aria-hidden="true">🚚</span><b>Home delivery</b><small>Delivered to your doorstep.</small><em class="lk-method-tag">From ${egp(Math.min(...DLV.zones.map(z=>z.feeMinor)))}</em></span></label>
+      <label class="lk-method"><input type="radio" name="method" value="pickup" ${pickup?"checked":""}><span><span class="lk-method-ic" aria-hidden="true">🏪</span><b>Store pickup</b><small>Pick up your favorite cookies for FREE.</small><em class="lk-method-tag is-free">FREE</em></span></label>
+    </div><p id="co-method-err" class="lk-err"></p></fieldset>`:""}
+    <fieldset id="co-dlv" class="lk-plain" ${pickup?"hidden disabled":""}><legend class="sr-only">Delivery address</legend><div class="lk-grid">${cf("area","Area",{tag:"select",options:`<option value="">Choose your area</option>`+DLV.zones.map(z=>`<optgroup label="${esc(z.name)} · ${esc(z.nameAr)} · ${egp(z.feeMinor)}">${DLV.areas.filter(a=>a.zone===z.id).map(a=>`<option value="${a.id}">${esc(a.name)} · ${esc(a.nameAr)}</option>`).join("")}</optgroup>`).join(""),hint:`Free delivery on orders over ${egp(DLV.freeOverMinor)}.`,full:true})}${cf("address","Street and building",{attrs:'autocomplete="street-address" maxlength="200" placeholder="12 Road 9, Building 4"',full:true})}${cf("details","Floor and apartment",{attrs:'maxlength="120" placeholder="3rd floor, apt 7"',opt:true})}${cf("landmark","Nearby landmark",{attrs:'maxlength="120"',opt:true})}</div></fieldset>
+    ${PICK?`<div id="co-pick" class="lk-pick" ${pickup?"":"hidden"}><div class="lk-pick-row">${ic("pin",20)}<div><b>Pickup location</b><p>${esc(PICK.location)}</p></div></div><div class="lk-pick-row">${ic("clock",20)}<div><b>Pickup hours</b>${(PICK.hours||[]).map(([d,t])=>`<p>${esc(d)}: ${esc(t)}</p>`).join("")}</div></div><div class="lk-pick-row">${ic("check",20)}<div><b>How pickup works</b><p>${esc(PICK.instructions)}</p></div></div></div>`:""}`)}
+    ${sec(3,`<span id="co-when-t">${pickup?"Pickup time":"Delivery time"}</span>`,`<span id="co-when-sub">${whenSub()}</span>`,`<fieldset class="lk-group"><legend>Day</legend><div id="co-date-g" class="lk-chips">${dateChips(dates)}</div><p id="co-date-err" class="lk-err"></p></fieldset><fieldset class="lk-group"><legend>Time</legend><div id="co-slot-g" class="lk-chips">${slotChips(co.date)}</div><p id="co-slot-err" class="lk-err"></p></fieldset>`)}
+    ${sec(4,"Payment","No card needed online.",`<fieldset class="lk-group"><legend class="sr-only">Payment method</legend><div id="co-payment-g" class="lk-opts">${payOpts()}</div><p id="co-payment-err" class="lk-err"></p></fieldset><div class="lk-grid">${cf("notes","Notes for the kitchen or driver",{tag:"textarea",attrs:'maxlength="500" placeholder="Gift message, gate code, flavours for your box…"',opt:true,full:true})}</div><label class="lk-check"><input id="co-remember" type="checkbox" ${co.remember?"checked":""}> Remember my details on this device</label>`)}
     <div class="lk-hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
   </div>
   <aside class="lk-co-aside" aria-label="Order summary"><div class="lk-card"><div id="co-summary"></div>
     <div id="co-alert" class="lk-alert" role="alert"></div>
     <button id="co-submit" type="submit" class="${BTN} ${V.primary} mt-5 w-full text-base"></button>
-    <p class="lk-small mt-3 text-center">${ONLINE?"By placing your order you agree to pay on delivery.":"This opens WhatsApp with your order ready to send."}</p></div>
+    <p class="lk-small mt-3 text-center">${ONLINE?"By placing your order you agree to pay on delivery or at pickup.":"This opens WhatsApp with your order ready to send."}</p>
+    ${ONLINE?`<div class="lk-or"><span>or</span></div><a id="co-wa" href="${wa()}" target="_blank" rel="noopener noreferrer" class="lk-wa-alt">${ic("whatsapp",20)} Order via WhatsApp instead</a><p class="lk-small mt-2 text-center">Opens WhatsApp with this order written out for you. It's only an order once we confirm it with you in the chat.</p>`:""}</div>
     ${demo("Demo areas, fees and prices, to be replaced before launch","mt-4")}</aside></form>`,"pb-24 pt-8 sm:pt-10");
 }
 function renderSummary(){
   const box=document.getElementById("co-summary"); if(!box)return;
-  const s=subtotal(), fee=feeFor(co.area,s), total=s+(fee||0);
+  const pickup=co.method==="pickup", q=quoteNow(), a=pickup?null:areaOf(co.area), fee=q.deliveryMinor;
+  const focusId=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:null;
   box.innerHTML=`<div class="lk-sum-head"><h2 class="text-2xl">Your order</h2><button type="button" data-open-cart class="lk-link lk-tight">Edit</button></div>
   <ul class="lk-sum-items">${cart.map(l=>{const{p,v,total}=lineOf(l);return `<li class="lk-sum-item">${thumb(p,`<span class="lk-q">${l.q}</span>`)}<p>${esc(p.name)}<small>${l.q} × ${esc(v.label)}</small></p><span class="lk-line-total">${egp(total)}</span></li>`}).join("")}</ul>
-  <div class="mt-5">${freeBar(s)}</div>
-  <div class="lk-rows"><div><span>Subtotal</span><span>${egp(s)}</span></div><div><span>Delivery${co.area?" to "+esc(DLV.areas.find(a=>a.id===co.area).name):""}</span>${fee===null?'<span class="text-choco/60">Choose area</span>':fee===0?'<span class="lk-free-tag">Free</span>':`<span>${egp(fee)}</span>`}</div><div class="lk-total"><span>Total</span><b>${egp(total)}</b></div></div>
-  ${s<DLV.minOrderMinor?`<p class="lk-warn mt-3">The minimum order is ${egp(DLV.minOrderMinor)}.</p>`:""}`;
+  ${pickup?"":`<div class="mt-5">${freeBar(q.afterDiscountMinor)}</div>`}
+  <div class="mt-5">${promoBox("co-promo")}</div>
+  <div class="lk-rows"><div><span>Products subtotal</span><span>${egp(q.subtotalMinor)}</span></div>
+  ${promo?`<div class="lk-disc"><span>Promo code: ${esc(promo.code)}<small>Discount: −${promoOff(promo)}</small></span><span>−${egp(q.discountMinor)}</span></div>`:""}
+  <div><span>Delivery method</span><span>${pickup?esc(PICK.label):"Home delivery"}</span></div>
+  <div><span>${pickup?"Pickup fee":"Delivery fee"+(a?" ("+esc(a.name)+")":"")}</span>${fee===null?'<span class="text-choco/60">Choose area</span>':fee===0?'<span class="lk-free-tag">'+(pickup?"EGP 0 · Free":"Free")+"</span>":`<span>${egp(fee)}</span>`}</div>
+  <div class="lk-total"><span>Final total</span><b>${egp(q.totalMinor)}</b></div></div>
+  ${q.subtotalMinor<DLV.minOrderMinor?`<p class="lk-warn mt-3">The minimum order is ${egp(DLV.minOrderMinor)}.</p>`:""}`;
+  if(focusId){const el=document.getElementById(focusId);el&&el.focus()}
   const b=document.getElementById("co-submit");
-  if(b&&!b.classList.contains("lk-busy"))b.innerHTML=ONLINE?`Place order · ${egp(total)}`:`${ic("whatsapp",20)} Send order on WhatsApp`;
+  if(b&&!b.classList.contains("lk-busy"))b.innerHTML=ONLINE?`Place order · ${egp(q.totalMinor)}`:`${ic("whatsapp",20)} Send order on WhatsApp`;
 }
 const CO_FIELDS=["name","phone","email","area","address","details","landmark","notes"];
-function readCo(f){CO_FIELDS.forEach(k=>co[k]=(f.elements[k].value||"").trim());const pick=n=>f.querySelector(`input[name="${n}"]:checked`)?.value||null;co.date=pick("date");co.slot=pick("slot");co.payment=pick("payment");co.remember=document.getElementById("co-remember").checked;co.website=f.elements.website.value;return co}
+function readCo(f){CO_FIELDS.forEach(k=>co[k]=(f.elements[k].value||"").trim());const pick=n=>f.querySelector(`input[name="${n}"]:checked`)?.value||null;co.method=PICK&&pick("method")==="pickup"?"pickup":"delivery";co.date=pick("date");co.slot=pick("slot");co.payment=pick("payment");co.remember=document.getElementById("co-remember").checked;co.website=f.elements.website.value;return co}
 function validateCo(v){const e={};
   if(v.name.length<2)e.name="Please tell us your name.";
   if(!PHONE_RE.test(normPhone(v.phone)))e.phone="Enter an Egyptian mobile number, like 010 1234 5678.";
   if(v.email&&!EMAIL_RE.test(v.email))e.email="That email doesn't look right.";
-  if(!v.area)e.area="Choose your delivery area.";
-  if(v.address.length<5)e.address="Add your street and building.";
-  if(!v.date)e.date="Choose a delivery day.";
-  else if(!v.slot||!slotsFor(v.date).some(s=>s.id===v.slot))e.slot="Choose a delivery time.";
+  const pk=v.method==="pickup";
+  if(!pk&&!v.area)e.area="Choose your delivery area.";
+  if(!pk&&v.address.length<5)e.address="Add your street and building.";
+  if(!v.date)e.date=pk?"Choose a pickup day.":"Choose a delivery day.";
+  else if(!v.slot||!slotsFor(v.date).some(s=>s.id===v.slot))e.slot=pk?"Choose a pickup time.":"Choose a delivery time.";
   if(!v.payment)e.payment="Choose how you'd like to pay.";
   return e}
 function showErrs(errs,prefix,keys){
@@ -403,8 +443,15 @@ function showErrs(errs,prefix,keys){
     if(g){g.classList.toggle("is-invalid",!!msg);g.querySelectorAll("input").forEach(i=>{i.setAttribute("aria-invalid",!!msg);msg?i.setAttribute("aria-describedby",er.id):i.removeAttribute("aria-describedby")})}});
   const first=keys.find(k=>errs[k]);if(first){const el=document.getElementById(`${prefix}-${first}`)||document.querySelector(`#${prefix}-${first}-g input:checked, #${prefix}-${first}-g input`);el?.focus();el?.scrollIntoView({block:"center",behavior:"smooth"})}
   return !!first}
-function orderText(v){const s=subtotal(),fee=feeFor(v.area,s)||0,a=DLV.areas.find(x=>x.id===v.area),sl=DLV.slots.find(x=>x.id===v.slot),pay=DLV.payments.find(x=>x.id===v.payment);
-  return ["Hi Loki's Cookies! I'd like to place an order:","",...cart.map(l=>{const{p,v:vv,total}=lineOf(l);return `• ${l.q} × ${p.name} (${vv.label}) = ${egp(total)}`}),"",`Subtotal: ${egp(s)}`,`Delivery (${a?a.name:"?"}): ${fee?egp(fee):"Free"}`,`Total: ${egp(s+fee)}`,"",`Name: ${v.name}`,`Phone: ${v.phone}`,`Address: ${[v.address,v.details,v.landmark&&"near "+v.landmark,a&&a.name].filter(Boolean).join(", ")}`,`Delivery: ${v.date?longDate(v.date):"?"}, ${sl?sl.label:"?"}`,`Payment: ${pay?pay.label:"?"}`,v.notes?`Notes: ${v.notes}`:""].filter(x=>x!==undefined).join("\n").replace(/\n{3,}/g,"\n\n").trim()}
+/* the order written out for WhatsApp; opening WhatsApp does not save anything on the website */
+function orderText(v){
+  const pk=v.method==="pickup", q=quoteNow(v.method,v.area), a=pk?null:areaOf(v.area), sl=v.date&&v.slot?slotsFor(v.date,v.method).find(x=>x.id===v.slot):null, pay=DLV.payments.find(x=>x.id===v.payment);
+  return ["Hello Loki's Cookies! 🍪","I'd like to place an order.","","Products:",...cart.map(l=>{const{p,v:vv,total}=lineOf(l);return `• ${l.q} × ${p.name} (${vv.label}) = ${egp(total)}`}),"",
+    `Subtotal: ${egp(q.subtotalMinor)}`,`Promo code: ${promo?promo.code:"None"}`,`Discount: ${q.discountMinor?`-${egp(q.discountMinor)}${promo?` (${promoOff(promo)})`:""}`:egp(0)}`,
+    `Delivery/Pickup: ${pk?"Store pickup":"Home delivery"+(a?` (${a.name})`:"")}`,`Delivery fee: ${q.deliveryMinor==null?"depends on area":q.deliveryMinor?egp(q.deliveryMinor):egp(0)+" (free)"}`,`Total: ${egp(q.totalMinor)}`,"",
+    `Customer name: ${v.name}`,`Phone: ${v.phone}`,pk?"":`Address: ${[v.address,v.details,v.landmark&&"near "+v.landmark,a&&a.name].filter(Boolean).join(", ")}`,
+    v.date&&sl?`${pk?"Pickup":"Delivery"} time: ${longDate(v.date)}, ${sl.label}`:"",pay?`Payment: ${pk&&pay.pickupLabel||pay.label}`:"",v.notes?`Notes: ${v.notes}`:"",
+    "","Please confirm my order. Thank you!"].filter((x,i,arr)=>x!==""||arr[i-1]!=="").join("\n").replace(/\n{3,}/g,"\n\n").trim()}
 function bindCheckout(){
   const f=document.getElementById("co-form"); if(!f)return;
   CO_FIELDS.forEach(k=>{if(co[k])f.elements[k].value=co[k]});
@@ -413,6 +460,12 @@ function bindCheckout(){
   renderSummary();
   f.elements.area.onchange=()=>{co.area=f.elements.area.value;renderSummary()};
   f.addEventListener("change",e=>{
+    if(e.target.name==="method"){co.method=e.target.value==="pickup"?"pickup":"delivery";const pk=co.method==="pickup",dl=document.getElementById("co-dlv");dl.hidden=pk;dl.disabled=pk;document.getElementById("co-pick").hidden=!pk;
+      document.getElementById("co-when-t").textContent=pk?"Pickup time":"Delivery time";document.getElementById("co-when-sub").textContent=whenSub();
+      const ds=deliveryDates();if(!ds.includes(co.date))co.date=ds[0]||null;if(co.slot&&!(co.date&&slotsFor(co.date).some(s=>s.id===co.slot)))co.slot=null;
+      document.getElementById("co-date-g").innerHTML=dateChips(ds);document.getElementById("co-slot-g").innerHTML=slotChips(co.date);
+      co.payment=f.querySelector('input[name="payment"]:checked')?.value||co.payment;document.getElementById("co-payment-g").innerHTML=payOpts();
+      showErrs({},"co",["area","address","date","slot","method"]);renderSummary()}
     if(e.target.name==="date"){co.date=e.target.value;if(co.slot&&!slotsFor(co.date).some(s=>s.id===co.slot))co.slot=null;document.getElementById("co-slot-g").innerHTML=slotChips(co.date);showErrs({},"co",["date","slot"])}
     if(e.target.name==="slot"){co.slot=e.target.value;showErrs({},"co",["slot"])}
     if(e.target.name==="payment")showErrs({},"co",["payment"]);
@@ -423,32 +476,70 @@ function bindCheckout(){
     const v=readCo(f), alertBox=document.getElementById("co-alert"); alertBox.innerHTML="";
     if(showErrs(validateCo(v),"co",["name","phone","email","area","address","date","slot","payment"]))return;
     if(subtotal()<DLV.minOrderMinor){alertBox.textContent=`The minimum order is ${egp(DLV.minOrderMinor)}.`;return}
-    LS.set(DETAILS_KEY,v.remember?{name:v.name,phone:v.phone,email:v.email,area:v.area,address:v.address,details:v.details,landmark:v.landmark}:null);
+    LS.set(DETAILS_KEY,v.remember?{name:v.name,phone:v.phone,email:v.email,area:v.area,address:v.address,details:v.details,landmark:v.landmark,method:v.method}:null);
     if(!ONLINE){window.open(wa(orderText(v)),"_blank","noopener");return}
     const b=document.getElementById("co-submit");b.classList.add("lk-busy");b.disabled=true;b.innerHTML='<span class="size-4 animate-spin rounded-full border-2 border-milk/40 border-t-milk" aria-hidden="true"></span> Placing your order…';
     const fail=msg=>{alertBox.innerHTML=`<p class="font-bold">${esc(msg)}</p><a href="${wa(orderText(v))}" target="_blank" rel="noopener noreferrer">${ic("whatsapp",18)} Send this order on WhatsApp instead</a>`;alertBox.scrollIntoView({block:"center",behavior:"smooth"})};
     try{
-      const r=await fetch("api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:cart.map(l=>({slug:l.slug,variant:l.v,qty:l.q})),customer:{name:v.name,phone:v.phone,email:v.email},delivery:{area:v.area,address:v.address,details:v.details,landmark:v.landmark,date:v.date,slot:v.slot},payment:v.payment,notes:v.notes,website:v.website})});
+      const r=await fetch("api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:cart.map(l=>({slug:l.slug,variant:l.v,qty:l.q})),customer:{name:v.name,phone:v.phone,email:v.email},delivery:v.method==="pickup"?{method:"pickup",date:v.date,slot:v.slot}:{method:"delivery",area:v.area,address:v.address,details:v.details,landmark:v.landmark,date:v.date,slot:v.slot},promoCode:promo?promo.code:undefined,payment:v.payment,notes:v.notes,website:v.website})});
       const j=await r.json().catch(()=>({}));
-      if(r.ok&&j.order){LS.set(LAST_KEY,j.order);cart=[];LS.set(CART_KEY,[]);renderCart();location.hash="#order-"+j.order.number;return}
+      if(r.ok&&j.order){LS.set(LAST_KEY,j.order);cart=[];LS.set(CART_KEY,[]);promo=null;LS.set(PROMO_KEY,null);promoUI.msg="";promoUI.draft="";renderCart();location.hash="#order-"+j.order.number;return}
       if(r.ok&&j.fake){location.hash="#home";return}
-      if(r.status===422&&j.errors){showErrs(j.errors,"co",["name","phone","email","area","address","date","slot","payment"]);if(j.errors.slot||j.errors.date){document.getElementById("co-slot-g").innerHTML=slotChips(co.date)}}
+      if(r.status===422&&j.errors&&j.errors.promo){dropPromo(j.errors.promo);alertBox.innerHTML=`<p class="font-bold">${esc(j.errors.promo)}</p><p>We removed the code and updated your total. Please check it and place your order again.</p>`;alertBox.scrollIntoView({block:"center",behavior:"smooth"})}
+      else if(r.status===422&&j.errors&&j.errors.method){alertBox.textContent=j.errors.method}
+      else if(r.status===422&&j.errors){showErrs(j.errors,"co",["name","phone","email","area","address","date","slot","payment"]);if(j.errors.slot||j.errors.date){document.getElementById("co-slot-g").innerHTML=slotChips(co.date)}}
       else fail(j.error||"We couldn't place your order just now.");
     }catch{fail("We couldn't reach our kitchen. Check your connection and try again.")}
     finally{if(document.contains(b)){b.disabled=false;b.classList.remove("lk-busy");renderSummary()}}
   };
+  const waBtn=document.getElementById("co-wa");
+  if(waBtn)waBtn.onclick=e=>{
+    const v=readCo(f), e2=validateCo(v); delete e2.date; delete e2.slot; delete e2.payment; // the time and payment can be agreed in the chat
+    if(showErrs(e2,"co",["name","phone","email","area","address"])){e.preventDefault();return}
+    waBtn.href=wa(orderText(v)); // opens WhatsApp; nothing is saved on the website
+  };
 }
+
+/* promo codes: the server checks the code; the page only shows the result */
+function refreshPromo(focusId){renderCart();renderSummary();if(focusId){const el=document.getElementById(focusId);if(el&&el.offsetParent)el.focus()}}
+function dropPromo(msg){promo=null;LS.set(PROMO_KEY,null);promoUI.msg=msg||"";promoUI.ok=false;refreshPromo()}
+async function applyPromo(raw,inputId,btn){
+  const code=String(raw||"").trim().toUpperCase().replace(/\s+/g,"");
+  const say=(msg,ok)=>{promoUI.msg=msg;promoUI.ok=ok;refreshPromo(inputId)};
+  if(!code)return say("Enter your promo code first.",false);
+  if(promo&&promo.code===code){promoUI.draft="";return say("Promo code already applied.",true)}
+  if(promo)return say(`Only one promo code can be used per order. Remove ${promo.code} first.`,false);
+  if(!ONLINE)return say("Promo codes can only be checked on our live website.",false);
+  if(btn){btn.disabled=true;btn.textContent="Checking…"}
+  try{
+    const r=await fetch("api/promo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,items:cart.map(l=>({slug:l.slug,variant:l.v,qty:l.q}))})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.promo){promo=j.promo;LS.set(PROMO_KEY,promo);promoUI.draft="";say(j.message,true)}
+    else say(j.error||"We couldn't check that code just now. Please try again.",false);
+  }catch{say("We couldn't check that code. Check your connection and try again.",false)}
+}
+document.addEventListener("click",e=>{
+  const ap=e.target.closest("[data-promo-apply]");
+  if(ap){const inp=ap.parentElement.querySelector("[data-promo-in]");applyPromo(inp.value,inp.id,ap);return}
+  const rm=e.target.closest("[data-promo-rm]");
+  if(rm){const old=promo&&promo.code;promo=null;LS.set(PROMO_KEY,null);promoUI.msg=old?`Promo code ${old} removed.`:"";promoUI.ok=true;refreshPromo(document.querySelector("#co-promo")?"co-promo":"cart-promo")}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches&&e.target.matches("[data-promo-in]")){e.preventDefault();applyPromo(e.target.value,e.target.id,e.target.parentElement.querySelector("[data-promo-apply]"))}});
+document.addEventListener("input",e=>{if(e.target.matches&&e.target.matches("[data-promo-in]"))promoUI.draft=e.target.value});
+/* a code saved from an earlier visit is checked again, so an expired one disappears */
+if(promo&&(!promo.code||promo.expirationDate&&cairoNow().date>promo.expirationDate))promo=null,LS.set(PROMO_KEY,null);
+if(promo&&ONLINE)fetch("api/promo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:promo.code})}).then(async r=>{if(r.status===422){const j=await r.json().catch(()=>({}));dropPromo(j.error)}}).catch(()=>{});
 
 /* confirmation */
 function orderDone(num){
   const o=LS.get(LAST_KEY,null);
   if(!o||o.number!==num)return wrap(`<img src="images/loki-think.webp" alt="" class="w-48"><h1 class="mt-6 text-4xl sm:text-5xl">We can't show that order here</h1><p class="mt-3 max-w-md text-lg text-choco/75">Order details are only kept on the device that placed the order. If you have a question about an order, message us and we'll help.</p><div class="mt-8 flex flex-wrap justify-center gap-3">${btn(wa(`Hi Loki's Cookies! I have a question about order ${num}.`),ic("whatsapp",20)+" Message us","primary","",true)}${btn("#cookies","Browse cookies","secondary")}</div>`,"grid place-items-center py-24 text-center");
-  const first=o.customer.name.split(" ")[0], a=o.delivery;
-  return pageHeader("Order received",`Thank you, ${esc(first)}!`,`Your order <span class="lk-ordno">${esc(o.number)}</span> is in. We'll call or WhatsApp you on ${esc(o.customer.phone)} shortly to confirm it.`,"images/loki-cheer.webp","Loki cheering with a cookie held high",`<div class="mt-8 flex flex-wrap gap-3">${btn(wa(`Hi Loki's Cookies! About my order ${o.number}:`),ic("whatsapp",20)+" Message us about this order","primary","!bg-[#1f7a4d] hover:!bg-[#17603c]",true)}${btn("#cookies","Keep browsing","secondary")}</div>`)+
-  wrap(`<div class="lk-stack"><section class="lk-card" aria-labelledby="nx"><h2 id="nx" class="text-3xl">What happens next</h2><ol class="lk-next"><li><b>We confirm your order</b><p>Someone from our kitchen calls or messages you to check the details.</p></li><li><b>We bake it fresh</b><p>Your cookies are mixed, shaped and baked on the day.</p></li><li><b>Delivered warm</b><p>${esc(longDate(a.date))}, ${esc(a.slotLabel)}. Pay the driver with ${esc(o.paymentLabel.replace(/ on delivery$/,"").toLowerCase()==="cash"?"cash":o.paymentLabel.replace(/ on delivery$/,""))}.</p></li></ol></section>
-    <section class="lk-card" aria-labelledby="dd"><h2 id="dd" class="text-3xl">Delivery details</h2><dl class="lk-dl"><div><dt>Deliver to</dt><dd>${esc(o.customer.name)}<br>${esc([a.address,a.details].filter(Boolean).join(", "))}<br>${esc(a.areaName)}${a.landmark?`<br><span class="text-choco/65">Near ${esc(a.landmark)}</span>`:""}</dd></div><div><dt>When</dt><dd>${esc(longDate(a.date))}<br>${esc(a.slotLabel)}</dd></div><div><dt>Payment</dt><dd>${esc(o.paymentLabel)}</dd></div><div><dt>Phone</dt><dd>${esc(o.customer.phone)}</dd></div>${o.notes?`<div class="lk-full"><dt>Notes</dt><dd>${esc(o.notes)}</dd></div>`:""}</dl></section></div>
+  const first=o.customer.name.split(" ")[0], a=o.delivery, pk=a.method==="pickup";
+  return pageHeader("Order received",`Thank you, ${esc(first)}!`,`Your order <span class="lk-ordno">${esc(o.number)}</span> is in. We'll call or WhatsApp you on ${esc(o.customer.phone)} shortly to confirm it.`,"images/loki-cheer.webp","Loki cheering with a cookie held high",`<div class="mt-8 flex flex-wrap gap-3">${btn(wa(`Hello Loki's Cookies! 🍪 About my order ${o.number}:`),ic("whatsapp",20)+" Message us about this order","primary","!bg-[#1f7a4d] hover:!bg-[#17603c]",true)}${btn("#cookies","Keep browsing","secondary")}</div>`)+
+  wrap(`<div class="lk-stack"><section class="lk-card" aria-labelledby="nx"><h2 id="nx" class="text-3xl">What happens next</h2><ol class="lk-next"><li><b>We confirm your order</b><p>Someone from our kitchen calls or messages you to check the details.</p></li><li><b>We bake it fresh</b><p>Your cookies are mixed, shaped and baked on the day.</p></li>${pk?`<li><b>Pick it up, free</b><p>${esc(longDate(a.date))}, ${esc(a.slotLabel)}, at ${esc(a.location||"our pickup point")}. Pay with ${esc(o.paymentLabel.replace(/ at pickup$/,"").toLowerCase()==="cash"?"cash":o.paymentLabel.replace(/ at pickup$/,""))} when you collect.</p></li>`:`<li><b>Delivered warm</b><p>${esc(longDate(a.date))}, ${esc(a.slotLabel)}. Pay the driver with ${esc(o.paymentLabel.replace(/ on delivery$/,"").toLowerCase()==="cash"?"cash":o.paymentLabel.replace(/ on delivery$/,""))}.</p></li>`}</ol></section>
+    <section class="lk-card" aria-labelledby="dd"><h2 id="dd" class="text-3xl">${pk?"Pickup details":"Delivery details"}</h2><dl class="lk-dl">${pk?`<div><dt>Pick up at</dt><dd>${esc(a.location||"")}<br><span class="text-choco/65">We'll send the exact spot on WhatsApp.</span></dd></div>`:`<div><dt>Deliver to</dt><dd>${esc(o.customer.name)}<br>${esc([a.address,a.details].filter(Boolean).join(", "))}<br>${esc(a.areaName)}${a.landmark?`<br><span class="text-choco/65">Near ${esc(a.landmark)}</span>`:""}</dd></div>`}<div><dt>When</dt><dd>${esc(longDate(a.date))}<br>${esc(a.slotLabel)}</dd></div><div><dt>Payment</dt><dd>${esc(o.paymentLabel)}</dd></div><div><dt>Phone</dt><dd>${esc(o.customer.phone)}</dd></div>${o.notes?`<div class="lk-full"><dt>Notes</dt><dd>${esc(o.notes)}</dd></div>`:""}</dl></section></div>
   <aside class="lk-card lk-co-aside" aria-labelledby="os"><h2 id="os" class="text-2xl">Order ${esc(o.number)}</h2><ul class="lk-sum-items">${o.items.map(i=>{const p=P(i.slug);return `<li class="lk-sum-item">${p?thumb(p,`<span class="lk-q">${i.qty}</span>`):'<span></span>'}<p>${esc(i.name)}<small>${i.qty} × ${esc(i.variantLabel)}</small></p><span class="lk-line-total">${egp(i.lineMinor)}</span></li>`}).join("")}</ul>
-    <div class="lk-rows"><div><span>Subtotal</span><span>${egp(o.subtotalMinor)}</span></div><div><span>Delivery</span>${o.deliveryMinor?`<span>${egp(o.deliveryMinor)}</span>`:'<span class="lk-free-tag">Free</span>'}</div><div class="lk-total"><span>Total to pay</span><b>${egp(o.totalMinor)}</b></div></div></aside>`,"lk-co pb-20 pt-6 sm:pt-10");
+    <div class="lk-rows"><div><span>Products subtotal</span><span>${egp(o.subtotalMinor)}</span></div>${o.promo&&o.discountMinor?`<div class="lk-disc"><span>Promo code: ${esc(o.promo.code)}<small>Discount: −${promoOff(o.promo)}</small></span><span>−${egp(o.discountMinor)}</span></div>`:""}<div><span>Delivery method</span><span>${pk?"Store pickup":"Home delivery"}</span></div><div><span>${pk?"Pickup fee":"Delivery fee"}</span>${o.deliveryMinor?`<span>${egp(o.deliveryMinor)}</span>`:'<span class="lk-free-tag">Free</span>'}</div><div class="lk-total"><span>Total to pay</span><b>${egp(o.totalMinor)}</b></div></div></aside>`,"lk-co pb-20 pt-6 sm:pt-10");
 }
 document.addEventListener("click",e=>{if(e.target.closest("[data-open-cart]")){e.preventDefault();openCart()}});
 
@@ -495,7 +586,7 @@ function bind(){
   main.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{const f=b.dataset.filter;const key=Object.keys(catHash).find(k=>catHash[k]===f);history.replaceState(null,"",f==="all"?"#cookies":"#cookies-"+key);filter=f;const y=scrollY;main.innerHTML=`<div>${cookies()}</div>`;scrollTo(0,y);reveal();bind()});
   const p=sel.p, add=document.getElementById("add");
   if(add&&p){
-    const upd=()=>{const v=p.variants.find(x=>x.id===sel.v);document.getElementById("qty").textContent=sel.q;document.getElementById("total").textContent=egp(v.priceMinor*sel.q);main.querySelector('[data-q="-1"]').disabled=sel.q<=1;main.querySelector('[data-q="1"]').disabled=sel.q>=20;document.getElementById("notice").innerHTML=""};
+    const upd=()=>{const v=p.variants.find(x=>x.id===sel.v);document.getElementById("wa-prod").href=wa(prodMsg(p,v,sel.q));document.getElementById("qty").textContent=sel.q;document.getElementById("total").textContent=egp(v.priceMinor*sel.q);main.querySelector('[data-q="-1"]').disabled=sel.q<=1;main.querySelector('[data-q="1"]').disabled=sel.q>=20;document.getElementById("notice").innerHTML=""};
     main.querySelectorAll("[data-var]").forEach(l=>{const r=l.querySelector("input");r.onchange=()=>{sel.v=r.value;main.querySelectorAll("[data-var]").forEach(x=>{const on=x.querySelector("input").checked;x.className=x.className.replace(/border-choco bg-cream|border-beige hover:border-caramel/,on?"border-choco bg-cream":"border-beige hover:border-caramel")});upd()}});
     main.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{sel.q=Math.min(20,Math.max(1,sel.q+ +b.dataset.q));upd()});
     main.querySelectorAll("[data-thumb]").forEach(b=>b.onclick=()=>{const i=+b.dataset.thumb;document.getElementById("gal-main").innerHTML=`<div class="animate-page-in">${pimg(p.images[i],"",false)}</div>`;main.querySelectorAll("[data-thumb]").forEach(t=>{const on=+t.dataset.thumb===i;t.setAttribute("aria-pressed",on);t.classList.toggle("ring-caramel",on);t.classList.toggle("ring-transparent",!on);t.classList.toggle("opacity-75",!on)})});
