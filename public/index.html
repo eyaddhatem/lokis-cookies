@@ -12,22 +12,16 @@
 </head>
 <body class="min-h-dvh flex flex-col">
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-choco focus:px-5 focus:py-3 focus:text-milk">Skip to content</a>
-<div class="bg-caramel/25 text-center text-[13px] font-semibold text-choco py-1.5 px-4">Phase 2 preview · online ordering works, but products, prices, reviews and contact details are still demo content</div>
-<div id="announce" class="relative bg-cocoa text-milk">
-  <p class="mx-auto max-w-7xl px-12 py-2.5 text-center text-sm font-semibold">Fresh batches baked every day · Free delivery on orders over EGP 500 <a href="#cookies" class="ml-2 underline decoration-caramel underline-offset-4 hover:text-caramel">Shop now</a></p>
-  <button id="announce-x" type="button" class="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-milk/70 hover:bg-white/10 hover:text-milk" aria-label="Dismiss announcement">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
-  </button>
-</div>
+<div id="announce" class="lk-announce"><p>Fresh batches baked daily · Free delivery over EGP 500</p></div>
 <header id="hdr" class="sticky top-0 z-50 bg-cream transition-all duration-300">
   <div class="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
     <a href="#home" class="shrink-0 rounded-xl" aria-label="Loki's Cookies home"><img src="images/logo-horizontal.webp" alt="Loki's Cookies" width="900" height="322" class="h-12 w-auto sm:h-14"></a>
     <nav aria-label="Main" class="hidden md:block"><ul id="nav-d" class="flex items-center gap-1"></ul></nav>
     <div class="flex items-center gap-2">
       <a href="#cookies" class="hidden sm:inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-choco px-5 py-3 font-bold text-milk shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:bg-cocoa hover:shadow-lift" data-ic="bag">Order Now</a>
-      <a id="wa-btn" class="lk-wabtn" target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp"></a>
-      <button id="cart-btn" type="button" class="lk-cartbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="cart" aria-label="Cart, 0 items"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span id="cart-count" class="lk-count" hidden>0</span></button>
-      <button id="menu-btn" type="button" class="grid size-11 place-items-center rounded-full text-choco hover:bg-beige/70 md:hidden" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu"></button>
+      <a id="wa-btn" class="lk-wabtn lk-hide-xs" target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp"></a>
+      <button id="cart-btn" type="button" class="lk-cartbtn lk-cartpill" aria-haspopup="dialog" aria-expanded="false" aria-controls="cart" aria-label="Cart, 0 items"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="lk-cartpill-l" aria-hidden="true">Cart</span><span id="cart-count" class="lk-count">0</span></button>
+      <button id="menu-btn" type="button" class="lk-menubtn grid size-11 place-items-center text-choco md:hidden" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu"></button>
     </div>
   </div>
   <div id="mobile-menu" class="invisible absolute inset-x-0 top-full z-40 h-[100dvh] md:hidden" aria-hidden="true">
@@ -104,19 +98,19 @@ const badgeTone=b=>b==="Best seller"?"bg-choco text-milk":b==="New"?"bg-berry te
 const ILLU="bg-[radial-gradient(circle_at_50%_40%,#f7e7d3,#e8d2b6)]";
 const pimg=(im,extra="",zoom=true)=>im.kind==="cutout"?`<div class="lk-cut relative aspect-square overflow-hidden ${extra}"><img src="${esc(im.src)}" alt="${esc(im.alt)}" loading="lazy" class="absolute inset-0 h-full w-full transition-transform duration-700 ease-out ${zoom?"group-hover:scale-[1.05]":""}"></div>`:`<div class="relative aspect-square overflow-hidden ${im.kind==="illustration"?ILLU:"bg-sand"} ${extra}"><img src="${esc(im.src)}" alt="${esc(im.alt)}" loading="lazy" class="absolute inset-0 h-full w-full transition-transform duration-700 ease-out ${im.kind==="illustration"?"object-contain p-[9%]":"object-cover"} ${zoom?"group-hover:scale-[1.05]":""}"></div>`;
 
-function card(p,{sizes=true,cta="Discover",d=0}={}){
-  return `<article data-reveal style="--d:${d}ms" class="lk-pcard group relative flex flex-col overflow-hidden rounded-[1.75rem] bg-milk shadow-soft ring-1 ring-choco/5 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-lift">
-  <div class="relative">${pimg(p.images[0])}
-    ${p.badge?`<span class="absolute left-4 top-4 inline-flex rounded-full px-3 py-1 text-xs font-bold ${badgeTone(p.badge)}">${p.badge}</span>`:""}
-    ${p.photoPending?`<span class="absolute bottom-3 right-3 rounded-full bg-milk/90 px-2.5 py-1 text-[0.72rem] font-semibold text-choco/70">Photo coming soon</span>`:""}
+function card(p,{d=0}={}){
+  const v=p.variants[0];
+  return `<article data-reveal style="--d:${d}ms" class="lk-pcard lk-mcard group relative flex flex-col">
+  <div class="lk-mcard-img relative">${pimg(p.images[0])}
+    ${p.badge?`<span class="lk-mbadge">${esc(p.badge)}</span>`:""}
+    ${p.photoPending?`<span class="lk-mpending">Photo coming soon</span>`:""}
   </div>
-  <div class="flex flex-1 flex-col p-5 sm:p-6">
-    <h3 class="text-[1.45rem]"><a href="#cookie-${p.slug}" class="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">${esc(p.name)}</a></h3>
-    <p class="mt-1.5 text-[0.98rem] leading-snug text-choco/75">${esc(p.tagline)}</p>
-    ${sizes?`<ul class="lk-sizes mt-4 flex flex-wrap gap-1.5" aria-label="Available sizes">${p.variants.map(v=>`<li class="rounded-full bg-cream px-2.5 py-1 text-xs font-semibold text-choco/80 ring-1 ring-beige">${esc(v.label)}</li>`).join("")}</ul>`:""}
-    <div class="mt-auto flex items-end justify-between gap-3 pt-5">
-      <p class="whitespace-nowrap leading-tight">${p.variants.length>1?'<span class="block text-xs font-semibold text-choco/60">From</span>':""}<span class="font-serif text-xl font-semibold text-choco">${egp(low(p))}</span></p>
-      <span class="lk-cta inline-flex items-center gap-1.5 rounded-full bg-cream px-4 py-2 text-sm font-bold text-choco transition-colors group-hover:bg-choco group-hover:text-milk"><span class="lk-cta-label">${cta}</span>${ic("arrow",16)}</span>
+  <div class="lk-mcard-body">
+    <h3><a href="#cookie-${p.slug}" class="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">${esc(p.name)}</a></h3>
+    <p class="lk-mdesc">${esc(p.tagline)}</p>
+    <div class="lk-mfoot">
+      <p class="lk-mprice">${p.variants.length>1?'<span>from</span> ':""}<b>${egp(low(p))}</b></p>
+      <button type="button" class="lk-madd" data-quick="${p.slug}" aria-label="Add ${esc(p.name)}, ${esc(v.label)}, to cart">${ic("plus",18)}</button>
     </div>
   </div></article>`;
 }
@@ -161,8 +155,7 @@ ${wrap(`<a href="#cookies" data-reveal class="group relative block aspect-[16/7]
 <section class="py-20 sm:py-24" aria-labelledby="best-sellers">${wrap(`
   <div class="flex flex-wrap items-end justify-between gap-6">${heading("Most loved",'<span id="best-sellers">Our best sellers</span>',"The cookies our customers come back for again and again.")}
   ${btn("#cookies","View all cookies "+ic("arrow",18),"ghost","px-4")}</div>
-  <div class="lk-pgrid mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">${best.map((p,i)=>card(p,{sizes:false,d:i*80})).join("")}</div>
-  ${demo("Demo products and prices, to be replaced with the real menu","mt-8")}`)}</section>
+  <div class="lk-pgrid mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">${best.map((p,i)=>card(p,{d:i*80})).join("")}</div>`)}</section>
 
 <section class="relative overflow-hidden bg-beige/60 py-20 sm:py-28" aria-labelledby="brand-story"><div aria-hidden="true" class="bg-dots absolute inset-0 opacity-60"></div>
 ${wrap(`<div data-reveal class="relative mx-auto w-full max-w-md"><div class="aspect-square rounded-full bg-cream shadow-lift ring-8 ring-milk/70"></div><img src="images/loki-tray.webp" alt="Loki proudly holding a tray of freshly baked cookies" class="absolute inset-x-[6%] bottom-0 w-[88%]"></div>
@@ -193,14 +186,15 @@ ${wrap(`<div data-reveal class="relative mx-auto w-full max-w-md"><div class="as
 }
 
 let filter="all";
+const CHIP={classic:"Classic"};
 function cookies(){
-  const chips=[["all","All cookies",DATA.products.length],...DATA.categories.map(c=>[c.slug,c.name,DATA.products.filter(p=>p.category===c.slug).length])];
+  const chips=[["all","All cookies",DATA.products.length],...DATA.categories.map(c=>[c.slug,CHIP[c.slug]||c.name,DATA.products.filter(p=>p.category===c.slug).length])];
   const cats=filter==="all"?DATA.categories:DATA.categories.filter(c=>c.slug===filter);
-  return pageHeader("The menu","Our Cookies","Baked fresh in small batches every day. Pick a favourite, try something new, or fill a box with a little of everything.","images/loki-thumbs.webp","Loki giving a thumbs up while holding a cookie",demo("Sample catalog: names from the brand menu, all prices and details are demo content","mt-6"))+
-  wrap(`<div class="sticky top-[4.5rem] z-30 -mx-5 bg-cream/90 px-5 py-3 backdrop-blur-md sm:mx-0 sm:px-0"><div role="group" aria-label="Filter by category" class="noscroll flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-  ${chips.map(([s,l,n])=>`<button type="button" data-filter="${s}" aria-pressed="${filter===s}" class="flex min-h-11 shrink-0 items-center gap-2 rounded-full px-5 font-semibold transition ${filter===s?"bg-choco text-milk shadow-soft":"bg-milk text-choco ring-1 ring-beige hover:ring-caramel"}">${l}<span class="text-xs ${filter===s?"text-milk/70":"text-choco/50"}">${n}</span></button>`).join("")}</div></div>
-  <div class="mt-8 space-y-16">${cats.map(c=>{const items=DATA.products.filter(p=>p.category===c.slug);return `<section aria-labelledby="cat-${c.slug}"><div class="mb-6 flex flex-wrap items-end justify-between gap-2"><div><h2 id="cat-${c.slug}" class="text-3xl sm:text-4xl">${c.name}</h2><p class="mt-2 max-w-xl text-choco/75">${c.description}</p></div><p class="text-sm font-semibold text-choco/55">${items.length} ${items.length===1?"item":"items"}</p></div>
-  <div class="lk-pgrid grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${items.map((p,i)=>card(p,{cta:"Details",d:i*70})).join("")}</div></section>`}).join("")}</div>`,"pb-24 pt-6");
+  return pageHeader("The menu","Our Cookies","Baked fresh in small batches every day. Pick a favourite, try something new, or fill a box with a little of everything.","images/loki-thumbs.webp","Loki giving a thumbs up while holding a cookie")+
+  wrap(`<div class="lk-chipbar sticky top-[4.5rem] z-30 -mx-5 px-5 sm:mx-0 sm:px-0"><div role="group" aria-label="Filter by category" class="noscroll flex gap-2.5 overflow-x-auto [scrollbar-width:none]">
+  ${chips.map(([s,l,n])=>`<button type="button" data-filter="${s}" aria-pressed="${filter===s}" class="lk-cchip${filter===s?" is-on":""}">${l}<span>${n}</span></button>`).join("")}</div></div>
+  <div class="mt-6 space-y-16">${cats.map(c=>{const items=DATA.products.filter(p=>p.category===c.slug);return `<section aria-labelledby="cat-${c.slug}" class="lk-cat"><div class="lk-cathead"><h2 id="cat-${c.slug}">${c.name}</h2><p class="lk-catn">${items.length} ${items.length===1?"item":"items"}</p></div><p class="lk-catdesc">${c.description}</p>
+  <div class="lk-pgrid grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${items.map((p,i)=>card(p,{d:i*70})).join("")}</div></section>`}).join("")}</div>`,"pb-24 pt-6");
 }
 
 let sel={};
@@ -331,7 +325,7 @@ const emptyCart=(close)=>`<div class="lk-empty"><img src="images/loki-think.webp
 const drawer=document.getElementById("cart"), cartBtn=document.getElementById("cart-btn");
 function renderCart(){
   const n=itemCount(), s=subtotal(), q=quoteNow(), c=document.getElementById("cart-count");
-  c.textContent=n>99?"99+":n; c.hidden=!n;
+  c.textContent=n>99?"99+":n;
   cartBtn.setAttribute("aria-label",`Cart, ${n} ${n===1?"item":"items"}`);
   document.getElementById("cart-title-n").textContent=n?`(${n})`:"";
   const body=document.getElementById("cart-body"), foot=document.getElementById("cart-foot");
@@ -548,7 +542,8 @@ function orderDone(num){
   <aside class="lk-card lk-co-aside" aria-labelledby="os"><h2 id="os" class="text-2xl">Order ${esc(o.number)}</h2><ul class="lk-sum-items">${o.items.map(i=>{const p=P(i.slug);return `<li class="lk-sum-item">${p?thumb(p,`<span class="lk-q">${i.qty}</span>`):'<span></span>'}<p>${esc(i.name)}<small>${i.qty} × ${esc(i.variantLabel)}</small></p><span class="lk-line-total">${egp(i.lineMinor)}</span></li>`}).join("")}</ul>
     <div class="lk-rows"><div><span>Products subtotal</span><span>${egp(o.subtotalMinor)}</span></div>${o.promo&&o.discountMinor?`<div class="lk-disc"><span>Promo code: ${esc(o.promo.code)}<small>Discount: −${promoOff(o.promo)}</small></span><span>−${egp(o.discountMinor)}</span></div>`:""}<div><span>Delivery method</span><span>${pk?"Store pickup":"Home delivery"}</span></div><div><span>${pk?"Pickup fee":"Delivery fee"}</span>${o.deliveryMinor?`<span>${egp(o.deliveryMinor)}</span>`:'<span class="lk-free-tag">Free</span>'}</div><div class="lk-total"><span>Total to pay</span><b>${egp(o.totalMinor)}</b></div></div></aside>`,"lk-co pb-20 pt-6 sm:pt-10");
 }
-document.addEventListener("click",e=>{if(e.target.closest("[data-open-cart]")){e.preventDefault();openCart()}});
+document.addEventListener("click",e=>{if(e.target.closest("[data-open-cart]")){e.preventDefault();openCart();return}
+  const qa=e.target.closest("[data-quick]");if(qa){e.preventDefault();const p=DATA.products.find(x=>x.slug===qa.dataset.quick);if(!p)return;const v=p.variants[0];addToCart(p.slug,v.id,1);toast(`Added ${p.name} (${v.label}) to your cart`);qa.classList.remove("is-added");void qa.offsetWidth;qa.classList.add("is-added")}});
 
 /* ---------- router ---------- */
 const main=document.getElementById("main"), loader=document.getElementById("loader");
@@ -634,7 +629,6 @@ mb.onclick=()=>open?closeMenu():openMenu();
 document.getElementById("mm-bg").onclick=closeMenu;
 addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(cartOpen){closeCart();return}if(open){closeMenu();mb.focus()}});
 addEventListener("scroll",()=>{const s=scrollY>8;hdr.classList.toggle("bg-cream/90",s);hdr.classList.toggle("backdrop-blur-md",s);hdr.classList.toggle("shadow-[0_8px_24px_-18px_rgb(75_46_36/0.5)]",s);hdr.classList.toggle("bg-cream",!s)},{passive:true});
-document.getElementById("announce-x").onclick=()=>document.getElementById("announce").remove();
 document.getElementById("ftr").innerHTML=footer();
 document.querySelector('a[href="#main"]').onclick=e=>{e.preventDefault();main.focus()};
 addEventListener("hashchange",route);

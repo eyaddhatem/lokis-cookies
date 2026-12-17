@@ -215,18 +215,69 @@ button .lk-cut img,button.lk-cut img{padding:6%}
 .lk-thumb.is-cut{background:#fffdf9}
 .lk-thumb.is-cut img{object-fit:contain;padding:6%}
 
+/* Announcement bar: one quiet line */
+.lk-announce{background:var(--color-cocoa);color:var(--color-milk)}
+.lk-announce p{max-width:80rem;margin:0 auto;padding:.7rem 1rem;text-align:center;font-size:.95rem;font-weight:500;letter-spacing:.01em}
+@media (max-width:420px){.lk-announce p{font-size:.84rem;padding:.6rem .75rem}}
+
+/* Header: dark "Cart" pill with a caramel count, boxed menu button */
+.lk-cartpill{width:auto;height:2.9rem;padding:0 .6rem 0 1.05rem;gap:.55rem;display:inline-flex;align-items:center;background:var(--color-cocoa);color:var(--color-milk);border-radius:999px;font-weight:800;font-size:1.02rem;box-shadow:0 6px 16px -10px rgb(45 27 22/.7)}
+.lk-cartpill:hover{background:var(--color-choco)}
+.lk-cartpill svg{width:20px;height:20px}
+.lk-cartpill .lk-count{position:static;min-width:1.55rem;height:1.55rem;line-height:1.55rem;padding:0 .35rem;background:var(--color-caramel);color:var(--color-cocoa);font-size:.82rem;box-shadow:none}
+.lk-menubtn{border-radius:.95rem;background:var(--color-milk);border:1px solid var(--color-beige)}
+.lk-menubtn:hover{background:var(--color-sand)}
+@media (max-width:639px){.lk-hide-xs{display:none}}
+
+/* Menu page: sticky category pills and section heads */
+.lk-chipbar{background:rgb(255 247 237/.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding-top:.85rem;padding-bottom:.85rem;border-bottom:1px solid var(--color-beige)}
+.lk-cchip{display:inline-flex;flex:none;align-items:center;gap:.6rem;min-height:2.9rem;padding:0 1.35rem;border-radius:999px;background:var(--color-milk);border:1.5px solid var(--color-beige);color:var(--color-cocoa);font-weight:800;font-size:1.02rem;transition:background-color .2s,border-color .2s,color .2s}
+.lk-cchip span{font-weight:700;color:rgb(75 46 36/.5)}
+.lk-cchip:hover{border-color:var(--color-caramel)}
+.lk-cchip.is-on{background:var(--color-cocoa);border-color:var(--color-cocoa);color:var(--color-milk)}
+.lk-cchip.is-on span{color:rgb(255 253 249/.6)}
+.lk-cat{scroll-margin-top:9rem}
+.lk-cathead{display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
+.lk-cathead h2{font-size:clamp(1.8rem,7vw,2.8rem);line-height:1.1}
+.lk-catn{flex:none;font-size:.82rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:rgb(75 46 36/.5)}
+.lk-catdesc{margin:.6rem 0 1.6rem;max-width:32rem;font-size:1.05rem;line-height:1.6;color:rgb(75 46 36/.78)}
+
+/* Product cards: white card, cut-out photo, serif name, price in red, round + button */
+.lk-mcard{background:var(--color-milk);border:1px solid var(--color-beige);border-radius:1.6rem;overflow:hidden;box-shadow:0 10px 30px -24px rgb(75 46 36/.45);transition:transform .35s ease,box-shadow .35s ease}
+.lk-mcard:hover{transform:translateY(-4px);box-shadow:0 22px 40px -26px rgb(75 46 36/.55)}
+.lk-mcard .lk-cut{background:transparent;overflow:visible}
+.lk-mcard .lk-cut img{padding:7% 7% 4%;filter:drop-shadow(0 12px 14px rgba(74,44,23,.18))}
+.lk-mcard-img > div:not(.lk-cut){margin:.7rem .7rem 0;border-radius:1.1rem}
+.lk-mbadge{position:absolute;left:0;top:0;z-index:2;padding:.95rem 1rem .45rem 1.4rem;background:var(--color-milk);border-bottom-right-radius:1rem;font-size:.74rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--color-cocoa)}
+.lk-mpending{position:absolute;right:.75rem;bottom:.5rem;padding:.2rem .6rem;border-radius:999px;background:rgb(255 253 249/.92);font-size:.72rem;font-weight:700;color:rgb(75 46 36/.7)}
+.lk-mcard-body{display:flex;flex:1;flex-direction:column;padding:.4rem 1.4rem 1.2rem}
+.lk-mcard h3{font-size:1.45rem;line-height:1.2}
+.lk-mdesc{margin-top:.35rem;font-size:1rem;line-height:1.45;color:rgb(75 46 36/.75)}
+.lk-mfoot{position:relative;display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:auto;padding-top:1.4rem}
+.lk-mfoot::before{content:"";position:absolute;left:0;right:0;top:.55rem;height:1px;background:var(--color-beige)}
+.lk-mprice{white-space:nowrap;font-size:.95rem;color:rgb(75 46 36/.6)}
+.lk-mprice span{font-weight:600}
+.lk-mprice b{font-size:1.2rem;font-weight:800;color:var(--color-berry)}
+.lk-madd{position:relative;z-index:3;flex:none;display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:999px;background:var(--color-cocoa);color:var(--color-milk);transition:transform .2s,background-color .2s}
+.lk-madd:hover{background:var(--color-choco);transform:scale(1.06)}
+.lk-madd:focus-visible{outline:3px solid var(--color-caramel);outline-offset:2px}
+.lk-madd.is-added{animation:lk-bump .45s ease}
+
 /* Phones: two product cards per row, like a menu app */
 @media (max-width:639px){
-  .lk-pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
-  .lk-pgrid .lk-pcard{border-radius:1.25rem}
-  .lk-pgrid .lk-pcard .lk-cut img{padding:7%}
-  .lk-pgrid .lk-pcard > div:last-child{padding:.85rem .85rem 1rem}
-  .lk-pgrid .lk-pcard h3{font-size:1.08rem;line-height:1.2}
-  .lk-pgrid .lk-pcard h3 + p{font-size:.84rem;margin-top:.3rem}
-  .lk-pgrid .lk-sizes{display:none}
-  .lk-pgrid .lk-pcard .font-serif.text-xl{font-size:1rem}
-  .lk-pgrid .lk-pcard .mt-auto{padding-top:.75rem;gap:.4rem}
-  .lk-pgrid .lk-cta{width:2.25rem;height:2.25rem;padding:0;justify-content:center;flex:none;background:var(--color-choco);color:var(--color-milk)}
-  .lk-pgrid .lk-cta-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .lk-pgrid .lk-pcard > div:first-child > span.left-4{left:.6rem;top:.6rem;font-size:.66rem;padding:.2rem .55rem}
+  .lk-pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+  .lk-pgrid > .lk-mcard:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - .4rem)}
+  .lk-mcard{border-radius:1.35rem}
+  .lk-mbadge{padding:.75rem .7rem .35rem 1rem;font-size:.64rem;letter-spacing:.1em}
+  .lk-mcard-body{padding:.3rem .85rem .9rem}
+  .lk-mcard h3{font-size:1.12rem}
+  .lk-mdesc{font-size:.84rem;margin-top:.25rem}
+  .lk-mfoot{padding-top:1.05rem}
+  .lk-mfoot::before{top:.45rem}
+  .lk-mprice{font-size:.78rem}
+  .lk-mprice b{font-size:1rem}
+  .lk-madd{width:2.3rem;height:2.3rem}
+  .lk-madd svg{width:16px;height:16px}
+  .lk-cchip{min-height:2.6rem;padding:0 1.05rem;font-size:.95rem}
 }
+@media (prefers-reduced-motion:reduce){.lk-mcard,.lk-madd{transition:none}.lk-madd.is-added{animation:none}}
