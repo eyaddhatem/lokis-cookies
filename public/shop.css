@@ -207,3 +207,26 @@
 .lk-rows-tight{margin-top:0;padding-top:0;border-top:0;gap:.3rem}
 .lk-rows-tight>div{font-size:.93rem}
 .lk-co>*{min-width:0}
+
+/* Cut-out product photos: the cookie or box sits on a clean cream card */
+.lk-cut{background:radial-gradient(circle at 50% 45%,#fffdf9 55%,#fbf3e8)}
+.lk-cut img{object-fit:contain;padding:9%;filter:drop-shadow(0 10px 14px rgba(74,44,23,.16))}
+button .lk-cut img,button.lk-cut img{padding:6%}
+.lk-thumb.is-cut{background:#fffdf9}
+.lk-thumb.is-cut img{object-fit:contain;padding:6%}
+
+/* Phones: two product cards per row, like a menu app */
+@media (max-width:639px){
+  .lk-pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+  .lk-pgrid .lk-pcard{border-radius:1.25rem}
+  .lk-pgrid .lk-pcard .lk-cut img{padding:7%}
+  .lk-pgrid .lk-pcard > div:last-child{padding:.85rem .85rem 1rem}
+  .lk-pgrid .lk-pcard h3{font-size:1.08rem;line-height:1.2}
+  .lk-pgrid .lk-pcard h3 + p{font-size:.84rem;margin-top:.3rem}
+  .lk-pgrid .lk-sizes{display:none}
+  .lk-pgrid .lk-pcard .font-serif.text-xl{font-size:1rem}
+  .lk-pgrid .lk-pcard .mt-auto{padding-top:.75rem;gap:.4rem}
+  .lk-pgrid .lk-cta{width:2.25rem;height:2.25rem;padding:0;justify-content:center;flex:none;background:var(--color-choco);color:var(--color-milk)}
+  .lk-pgrid .lk-cta-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .lk-pgrid .lk-pcard > div:first-child > span.left-4{left:.6rem;top:.6rem;font-size:.66rem;padding:.2rem .55rem}
+}
