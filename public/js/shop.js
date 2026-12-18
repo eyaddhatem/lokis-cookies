@@ -237,7 +237,7 @@ function footer(){
   `<div class="border-t border-white/10">${wrap(`<p>© ${new Date().getFullYear()} Loki's Cookies. All rights reserved.</p><p>Instagram handle and hours are placeholders until confirmed.</p>`,"flex flex-col gap-2 py-6 text-sm text-milk/60 sm:flex-row sm:items-center sm:justify-between")}</div>`;
 }
 
-/* ---------- Phase 2: cart, checkout, orders ---------- */
+/* ---------- cart, checkout, orders ---------- */
 const ONLINE=/^https?:$/.test(location.protocol); // opened as a file: orders fall back to WhatsApp
 const DLV=DATA.delivery;
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}}};
