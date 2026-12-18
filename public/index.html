@@ -108,6 +108,7 @@ function card(p,{sizes=true,cta="Discover",d=0}={}){
   return `<article data-reveal style="--d:${d}ms" class="lk-pcard group relative flex flex-col overflow-hidden rounded-[1.75rem] bg-milk shadow-soft ring-1 ring-choco/5 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-lift">
   <div class="relative">${pimg(p.images[0])}
     ${p.badge?`<span class="absolute left-4 top-4 inline-flex rounded-full px-3 py-1 text-xs font-bold ${badgeTone(p.badge)}">${p.badge}</span>`:""}
+    ${p.available===false?`<span class="absolute right-4 top-4 inline-flex rounded-full bg-milk px-3 py-1 text-xs font-bold text-berry ring-1 ring-berry/30">Sold out</span>`:""}
     ${p.photoPending?`<span class="absolute bottom-3 right-3 rounded-full bg-milk/90 px-2.5 py-1 text-[0.72rem] font-semibold text-choco/70">Photo coming soon</span>`:""}
   </div>
   <div class="flex flex-1 flex-col p-5 sm:p-6">
@@ -227,7 +228,7 @@ function product(p){
           <output id="qty" aria-live="polite" class="w-10 text-center text-lg font-bold text-choco">1</output>
           <button type="button" data-q="1" class="grid size-12 place-items-center rounded-full text-choco hover:bg-beige disabled:opacity-40" aria-label="Increase quantity">${ic("plus",20)}</button></div></div>
           <div class="ml-auto text-right"><span class="block text-sm text-choco/65">Total</span><span id="total" class="font-serif text-3xl font-semibold text-choco">${egp(p.variants[0].priceMinor)}</span></div></div>
-        <button id="add" type="button" class="${BTN} ${V.primary} mt-6 w-full text-base">${ic("bag",20)}Add to cart</button>
+        ${p.available===false?`<button id="add" type="button" class="${BTN} ${V.primary} mt-6 w-full text-base opacity-50" disabled>Sold out for now</button>`:`<button id="add" type="button" class="${BTN} ${V.primary} mt-6 w-full text-base">${ic("bag",20)}Add to cart</button>`}
         <a id="wa-prod" href="${wa(prodMsg(p,p.variants[0],1))}" target="_blank" rel="noopener noreferrer" class="lk-wa-alt mt-3">${ic("whatsapp",20)} Order on WhatsApp</a>
         <div id="notice" aria-live="polite"></div>
       </div>
@@ -327,6 +328,23 @@ function applyDelivery(d){
     const f=document.getElementById("co-from");if(f)f.textContent=fromFee();renderSummary()}
   renderCart();
 }
+/* menu prices and sold-out items are edited in the kitchen dashboard: load the live ones over the catalog.js defaults */
+function applyMenu(d){
+  if(!d||!Array.isArray(d.products))return;
+  let changed=false;
+  d.products.forEach(x=>{const p=P(x.slug);if(!p)return;
+    if(typeof x.available==="boolean"&&(p.available!==false)!==x.available){p.available=x.available;changed=true}
+    (x.variants||[]).forEach(y=>{const v=p.variants.find(z=>z.id===y.id);if(v&&Number.isInteger(y.priceMinor)&&v.priceMinor!==y.priceMinor){v.priceMinor=y.priceMinor;changed=true}})});
+  if(!changed)return;
+  const before=cart.length;cart=cleanCart(cart);if(cart.length!==before)LS.set(CART_KEY,cart);
+  renderCart();
+  const h=location.hash;
+  if(h==="#checkout"){cart.length?renderSummary():route();return}
+  if(h.startsWith("#order-")||document.getElementById("co-summary"))return;
+  if(document.activeElement&&main.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return; // don't wipe what someone is typing
+  const y=scrollY;first=true;route();scrollTo(0,y);
+}
+if(ONLINE)fetch("api/menu").then(r=>r.ok?r.json():null).then(applyMenu).catch(()=>{});
 if(ONLINE)fetch("api/delivery").then(r=>r.ok?r.json():null).then(applyDelivery).catch(()=>{});
 const quoteNow=(method=co.method,areaId=co.area)=>PR.quote({lines:cartLines(),promos:promo?[promo]:[],method:method==="pickup"?"pickup":"delivery",area:method==="pickup"?null:areaOf(areaId),delivery:DLV});
 const promoOff=p=>p.discountType==="fixed"?egp(p.discountValue*100):p.discountValue+"%";

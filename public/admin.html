@@ -14,9 +14,86 @@
   .ad-brand{display:flex;align-items:center;gap:.75rem;font-family:var(--font-serif);font-size:1.25rem}
   .ad-brand img{width:2.5rem;height:2.5rem}
   .ad-wrap{max-width:80rem;margin:0 auto;padding:1.5rem 1.25rem 4rem}
-  .ad-tabs{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
-  .ad-tab{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 1.1rem;border-radius:999px;font-weight:700;color:var(--color-choco);background:var(--color-milk);box-shadow:0 0 0 1px var(--color-beige)}
-  .ad-tab[aria-selected="true"]{background:var(--color-choco);color:var(--color-milk);box-shadow:none}
+  /* layout: side menu on a laptop, tab bar at the bottom on a phone */
+  .ad-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin-bottom:1.25rem}
+  .ad-title{font-family:var(--font-serif);font-size:2rem;font-weight:600;color:var(--color-choco);margin:0 auto 0 0}
+  .ad-nav{background:var(--color-choco);color:var(--color-milk)}
+  .ad-nav-tabs{display:flex}
+  .ad-tab{position:relative;display:flex;align-items:center;gap:.65rem;font-weight:700;color:var(--color-milk);border-radius:.85rem;background:transparent}
+  .ad-tab[aria-selected="true"]{background:var(--color-cream);color:var(--color-choco)}
+  .ad-tab svg{flex-shrink:0}
+  .ad-sm{display:none}
+  .ad-nav-brand,.ad-nav-foot{display:none}
+  @media (min-width:900px){
+    body.signed-in .ad-top{display:none}
+    .ad-shell{display:flex;align-items:flex-start}
+    .ad-nav{position:sticky;top:0;width:15rem;flex-shrink:0;height:100vh;box-sizing:border-box;padding:1.5rem 1rem;display:flex;flex-direction:column;gap:1.5rem}
+    .ad-nav[hidden]{display:none}
+    .ad-nav-brand{display:flex;align-items:center;gap:.7rem;font-family:var(--font-serif);font-size:1.3rem;padding:0 .5rem}
+    .ad-nav-brand img{width:2.5rem;height:2.5rem}
+    .ad-nav-tabs{flex-direction:column;gap:.3rem}
+    .ad-tab{min-height:2.9rem;padding:0 .9rem}
+    .ad-tab:not([aria-selected="true"]):hover{background:rgb(255 255 255/.08)}
+    .ad-tab .ad-pill{margin-left:auto}
+    .ad-nav-foot{display:flex;flex-direction:column;gap:.4rem;margin-top:auto;padding:0 .9rem;font-size:.9rem}
+    .ad-nav-foot a,.ad-nav-foot button{color:rgb(255 253 249/.8);text-align:left;text-decoration:none}
+    .ad-nav-foot a:hover,.ad-nav-foot button:hover{color:var(--color-milk);text-decoration:underline}
+    .ad-shell>.ad-wrap{flex:1;min-width:0;max-width:none;margin:0;padding:2rem 2.25rem 4rem}
+    .ad-phone{display:none}
+  }
+  @media (max-width:899.98px){
+    .ad-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:.35rem .25rem calc(.35rem + env(safe-area-inset-bottom));box-shadow:0 -6px 20px -12px #2d1b1666}
+    .ad-nav[hidden]{display:none}
+    .ad-nav-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.15rem}
+    .ad-tab{flex-direction:column;justify-content:center;gap:.15rem;min-height:3.6rem;padding:.25rem 0;font-size:.72rem}
+    .ad-tab .ad-pill{position:absolute;top:.2rem;left:calc(50% + .35rem);min-width:1.15rem;line-height:1.15rem;font-size:.68rem}
+    .ad-lg{display:none}.ad-sm{display:inline}
+    body.signed-in .ad-wrap{padding-bottom:6.5rem}
+    .ad-title{font-size:1.6rem}
+    .ad-desk{display:none}
+    body .ad-top .in{padding:.6rem 1rem}
+    body .ad-brand{font-size:1.1rem;gap:.55rem}.ad-brand img{width:2.1rem;height:2.1rem}
+    .ad-top .ad-btn{min-height:2.25rem;padding:0 .85rem;font-size:.85rem}
+    body.signed-in .ad-top a.ad-btn{display:none}
+    body.signed-in .ad-wrap{padding-top:1rem}
+    body .ad-stat:nth-child(4){display:none}
+    body .ad-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin-bottom:1rem}
+    body .ad-stat{padding:.6rem .65rem;border-radius:.9rem}
+    body .ad-stat b{font-size:1.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    body .ad-stat span{font-size:.72rem;line-height:1.2;display:block}
+    body .ad-bar{margin-bottom:.75rem}
+    body .ad-filters{flex-wrap:nowrap;overflow-x:auto;margin:.75rem -1.25rem 1rem;padding:0 1.25rem 2px;scrollbar-width:none}
+    body .ad-filter{flex-shrink:0;min-height:2.5rem}
+    body .ad-card{padding:1rem;border-radius:1.1rem}
+    body .ad-savebar{bottom:calc(4.4rem + env(safe-area-inset-bottom));padding:.6rem .75rem;gap:.5rem}
+    body .ad-savebar .ad-meta{font-size:.8rem;flex-basis:100%}
+    body #updated{display:none}
+    /* menu prices: one block per product instead of a wide table */
+    body .ad-mtable thead{display:none}
+    body .ad-mtable,body .ad-mtable tbody{display:block}
+    body .ad-mtable tr{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;padding:.8rem 0;border-bottom:1px solid var(--color-beige)}
+    body .ad-mtable td,body .ad-mtable td.tight{padding:0;border:0;width:auto}
+    /* phone order cards: the action buttons right under the order number */
+    body #orders .ad-card{display:flex;flex-direction:column}
+    body #orders .ad-actions{order:1;margin-top:.75rem;padding-top:0;border-top:0}
+    body #orders .ad-actions label{display:none}
+    body #orders .ad-actions .ad-select{order:3;flex:1 1 100%;min-height:2.9rem}
+    body #orders .ad-actions a.ad-btn{flex:1 1 40%;justify-content:center}
+    body #orders .ad-actions>span.ad-meta{order:4}
+    body #orders .ad-grid{order:2;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--color-beige)}
+    body .ad-savebar:not(.is-dirty){position:static;margin-top:1rem}
+    body .ad-mtable td:nth-child(2){order:-1;flex:1 1 60%}
+    body .ad-mtable td:nth-child(3){flex-basis:100%}
+  }
+  /* orders table (laptop) */
+  .ad-otable tbody tr.row{cursor:pointer}
+  .ad-otable tbody tr.row:hover td{background:var(--color-cream)}
+  .ad-otable tbody tr.row.is-new td:first-child{box-shadow:inset 4px 0 0 var(--color-berry)}
+  .ad-otable tr.open td{background:var(--color-cream)}
+  .ad-otable td.detail{padding:0 .75rem 1rem;background:var(--color-cream)}
+  .ad-otable td.detail .ad-card{box-shadow:0 0 0 1px var(--color-beige)}
+  .ad-next{min-height:3rem;padding:0 1.4rem;font-size:1rem;justify-content:center}
+  @media (max-width:899.98px){.ad-actions .ad-next{flex:1 1 100%}.ad-actions .ad-btn{min-height:2.9rem}}
   .ad-pill{min-width:1.4rem;padding:0 .4rem;border-radius:999px;background:var(--color-berry);color:#fff;font-size:.75rem;line-height:1.4rem;text-align:center}
   .ad-filters{display:flex;flex-wrap:wrap;gap:.4rem;margin:1.25rem 0}
   .ad-filter{padding:.4rem .85rem;border-radius:999px;font-size:.9rem;font-weight:700;color:rgb(75 46 36/.75);background:transparent;box-shadow:0 0 0 1px var(--color-beige)}
@@ -68,8 +145,20 @@
 </style>
 </head>
 <body>
-<header class="ad-top"><div class="in"><div class="ad-brand"><img src="images/logo-round.webp" alt="">Kitchen dashboard</div><div style="display:flex;gap:.5rem;align-items:center"><a href="index.html" class="ad-btn" style="background:transparent;color:var(--color-milk);box-shadow:0 0 0 1px rgb(255 255 255/.25)">View site</a><button id="logout" type="button" class="ad-btn" hidden>Sign out</button></div></div></header>
+<header class="ad-top"><div class="in"><div class="ad-brand"><img src="images/logo-round.webp" alt="">Kitchen dashboard</div><div style="display:flex;gap:.5rem;align-items:center"><a href="index.html" class="ad-btn ad-site" style="background:transparent;color:var(--color-milk);box-shadow:0 0 0 1px rgb(255 255 255/.25)">View site</a><button id="logout" type="button" class="ad-btn" hidden>Sign out</button></div></div></header>
 
+<div class="ad-shell">
+<nav id="nav" class="ad-nav" aria-label="Dashboard sections" hidden>
+  <div class="ad-nav-brand"><img src="images/logo-round.webp" alt="">Loki's Kitchen</div>
+  <div class="ad-nav-tabs" role="tablist">
+    <button type="button" role="tab" id="t-orders" aria-selected="true" aria-controls="p-orders" class="ad-tab"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span>Orders</span><span id="n-orders" class="ad-pill" hidden></span></button>
+    <button type="button" role="tab" id="t-messages" aria-selected="false" aria-controls="p-messages" class="ad-tab"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg><span>Messages</span><span id="n-messages" class="ad-pill" hidden></span></button>
+    <button type="button" role="tab" id="t-menu" aria-selected="false" aria-controls="p-menu" class="ad-tab"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="10" cy="10" r="1"/><circle cx="14.5" cy="13.5" r="1"/><circle cx="10" cy="15" r="1"/></svg><span><span class="ad-lg">Menu prices</span><span class="ad-sm">Menu</span></span></button>
+    <button type="button" role="tab" id="t-delivery" aria-selected="false" aria-controls="p-delivery" class="ad-tab"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><span><span class="ad-lg">Delivery areas</span><span class="ad-sm">Delivery</span></span></button>
+    <button type="button" role="tab" id="t-promos" aria-selected="false" aria-controls="p-promos" class="ad-tab"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg><span><span class="ad-lg">Promo codes</span><span class="ad-sm">Promos</span></span></button>
+  </div>
+  <div class="ad-nav-foot"><a href="index.html">View site</a><button type="button" id="logout2">Sign out</button></div>
+</nav>
 <main class="ad-wrap">
   <section id="login" class="ad-login lk-card" hidden>
     <h1 class="text-3xl">Sign in</h1>
@@ -83,22 +172,17 @@
   </section>
 
   <section id="app" hidden>
-    <div class="ad-stats" id="stats"></div>
-    <div class="ad-tabs" role="tablist">
-      <button type="button" role="tab" id="t-orders" aria-selected="true" aria-controls="p-orders" class="ad-tab">Orders <span id="n-orders" class="ad-pill" hidden></span></button>
-      <button type="button" role="tab" id="t-messages" aria-selected="false" aria-controls="p-messages" class="ad-tab">Messages <span id="n-messages" class="ad-pill" hidden></span></button>
-      <button type="button" role="tab" id="t-promos" aria-selected="false" aria-controls="p-promos" class="ad-tab">Promo codes</button>
-      <button type="button" role="tab" id="t-delivery" aria-selected="false" aria-controls="p-delivery" class="ad-tab">Delivery areas</button>
-      <span class="ad-meta" id="updated" style="margin-left:auto" aria-live="polite"></span>
-      <button type="button" id="refresh" class="ad-btn">Refresh</button>
-    </div>
+    <div class="ad-bar"><h1 id="page-title" class="ad-title">Orders</h1><span class="ad-meta" id="updated" aria-live="polite"></span><button type="button" id="refresh" class="ad-btn">Refresh</button></div>
+    <div class="ad-stats" id="stats" data-only="orders"></div>
     <div id="p-orders" role="tabpanel" aria-labelledby="t-orders"><div class="ad-filters" id="filters" role="group" aria-label="Filter orders by status"></div><div class="ad-list" id="orders"></div></div>
     <div id="p-messages" role="tabpanel" aria-labelledby="t-messages" hidden><div class="ad-list" id="messages" style="margin-top:1.25rem"></div></div>
     <div id="p-promos" role="tabpanel" aria-labelledby="t-promos" hidden><div class="ad-card" style="margin-top:1.25rem"><div class="ad-scroll" id="promos"></div><p class="ad-meta" style="margin-top:1rem">Codes are set up in <b>promos.js</b> in the website's files (code, discount, start and end dates, on/off, minimum order, usage limit). Dates are Egypt time and the end date is the last day the code works. Usage counts every order that used the code, except cancelled ones.</p></div></div>
+    <div id="p-menu" role="tabpanel" aria-labelledby="t-menu" hidden><div id="menu" style="margin-top:1.25rem"><p class="ad-empty">Loading…</p></div></div>
     <div id="p-delivery" role="tabpanel" aria-labelledby="t-delivery" hidden><div id="delivery" style="margin-top:1.25rem"><p class="ad-empty">Loading…</p></div></div>
   </section>
   <p id="err" class="lk-alert" role="alert" style="margin-top:1rem"></p>
 </main>
+</div>
 
 <script src="js/catalog.js"></script>
 <script>
@@ -121,7 +205,7 @@ async function api(path,opt={}){
   if(!r.ok)throw new Error(j.error||"Request failed ("+r.status+")");
   return j;
 }
-function show(which){$("login").hidden=which!=="login";$("app").hidden=which!=="app";$("logout").hidden=which!=="app";if(which==="login")setTimeout(()=>$("pw").focus(),30)}
+function show(which){$("login").hidden=which!=="login";$("app").hidden=which!=="app";$("logout").hidden=which!=="app";$("nav").hidden=which!=="app";document.body.classList.toggle("signed-in",which==="app");if(which==="login")setTimeout(()=>$("pw").focus(),30)}
 function err(msg){$("err").textContent=msg||""}
 
 async function load(){
@@ -144,9 +228,23 @@ function render(){
   const F=[["open","Open",open.length],["all","All",os.length],...state.statuses.map(s=>[s,LABEL[s],os.filter(o=>o.status===s).length])];
   $("filters").innerHTML=F.map(([k,l,n])=>`<button type="button" class="ad-filter" data-f="${k}" aria-pressed="${state.filter===k}">${l} · ${n}</button>`).join("");
   const list=state.filter==="all"?os:state.filter==="open"?open:os.filter(o=>o.status===state.filter);
-  $("orders").innerHTML=list.length?list.map(orderCard).join(""):`<p class="ad-empty">No orders here yet.</p>`;
+  $("orders").innerHTML=!list.length?`<p class="ad-empty">No orders here yet.</p>`:WIDE.matches?orderTable(list):list.map(orderCard).join("");
   $("messages").innerHTML=state.messages.length?state.messages.map(msgCard).join(""):`<p class="ad-empty">No messages yet.</p>`;
   $("promos").innerHTML=state.promos.length?`<table class="ad-table"><thead><tr><th>Code</th><th>Discount</th><th>Status</th><th>Starts</th><th>Ends</th><th>Min. order</th><th>Used</th><th>Discount given</th></tr></thead><tbody>${state.promos.map(p=>`<tr><td><b>${esc(p.code)}</b></td><td>${p.discountType==="fixed"?egp(p.discountValue*100):esc(p.discountValue)+"%"}${p.eligible&&p.eligible!=="all"?' <span class="ad-meta">(some items)</span>':""}</td><td><span class="st st-${esc(p.status)}">${PST[p.status]||esc(p.status)}</span></td><td>${dateLong(p.startDate)}</td><td>${dateLong(p.expirationDate)}</td><td>${p.minimumOrderMinor?egp(p.minimumOrderMinor):"None"}</td><td>${p.usageCount}${p.usageLimit!=null?" / "+p.usageLimit:""}</td><td>${egp(p.discountGivenMinor)}</td></tr>`).join("")}</tbody></table>`:`<p class="ad-empty">No promo codes set up.</p>`;
+}
+/* laptop: one row per order; click a row to open the full order under it */
+const WIDE=matchMedia("(min-width:900px)");
+WIDE.addEventListener("change",()=>{if(!$("app").hidden)render()});
+function orderTable(list){
+  const td=(x,cls="")=>`<td class="${cls}">${x}</td>`;
+  return `<div class="ad-card" style="padding:.25rem .5rem"><div class="ad-scroll"><table class="ad-table ad-otable"><thead><tr><th>Order</th><th>Customer</th><th>Area</th><th>When</th><th>Total</th><th>Status</th></tr></thead><tbody>${list.map(o=>{
+    const d=o.delivery,open=state.open===o.id;
+    return `<tr class="row ${o.status==="new"?"is-new":""} ${open?"open":""}" data-open="${o.id}">${td(`<button type="button" class="ad-no" aria-expanded="${open}" style="font-size:1rem">${esc(o.number)}</button>`)}${td(`${esc(o.customer.name)}<div class="ad-meta">${esc(o.customer.phone)}</div>`)}${td(d.method==="pickup"?"Pickup":esc(d.areaName))}${td(`${esc(day(d.date))}<div class="ad-meta">${esc(d.slotLabel)}</div>`)}${td(`<b>${egp(o.totalMinor)}</b>`)}${td(`<span class="st st-${o.status}">${LABEL[o.status]}</span>`)}</tr>${open?`<tr><td colspan="6" class="detail">${orderCard(o)}</td></tr>`:""}`}).join("")}</tbody></table></div></div>`;
+}
+/* the big button on each order: the usual next step */
+function nextStep(o){
+  const pk=o.delivery.method==="pickup";
+  return {new:["confirmed","Confirm order"],confirmed:["baking","Start baking"],baking:pk?["delivered","Collected by customer"]:["out-for-delivery","Out for delivery"],"out-for-delivery":["delivered","Mark delivered"]}[o.status]||null;
 }
 function orderCard(o){
   const d=o.delivery,c=o.customer,pk=d.method==="pickup";
@@ -160,7 +258,7 @@ function orderCard(o){
     ${pk?`<div><h3>Pickup <span class="ad-tag">FREE</span></h3><p><b>${esc(day(d.date))}</b>, ${esc(d.slotLabel)}</p><p>Customer collects${d.location?` at ${esc(d.location)}`:""}</p></div>`:`<div><h3>Deliver</h3><p><b>${esc(day(d.date))}</b>, ${esc(d.slotLabel)}</p><p>${esc(d.address)}${d.details?", "+esc(d.details):""}</p><p>${esc(d.areaName)}${d.landmark?` · near ${esc(d.landmark)}`:""}</p></div>`}
     <div><h3>Customer</h3><p><b>${esc(c.name)}</b></p><p><a href="tel:${esc(c.phone)}" class="underline">${esc(c.phone)}</a></p>${c.email?`<p><a href="mailto:${esc(c.email)}" class="underline">${esc(c.email)}</a></p>`:""}${o.notes?`<p style="margin-top:.5rem"><b>Notes:</b> ${esc(o.notes)}</p>`:""}</div>
   </div>
-  <div class="ad-actions"><label class="ad-meta" for="s-${o.id}">Status</label><select id="s-${o.id}" class="ad-select" data-status="${o.id}">${state.statuses.map(s=>`<option value="${s}" ${s===o.status?"selected":""}>${LABEL[s]}</option>`).join("")}</select>
+  <div class="ad-actions">${(n=>n?`<button type="button" class="ad-btn dark ad-next" data-next="${o.id}" data-to="${n[0]}">${n[1]}</button>`:"")(nextStep(o))}<label class="ad-meta" for="s-${o.id}">Status</label><select id="s-${o.id}" class="ad-select" data-status="${o.id}">${state.statuses.map(s=>`<option value="${s}" ${s===o.status?"selected":""}>${LABEL[s]}</option>`).join("")}</select>
     <a class="ad-btn" href="tel:${esc(c.phone)}">Call</a><a class="ad-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(waText)}">WhatsApp</a>
     <span class="ad-meta" style="margin-left:auto">${o.history.length>1?"Last change "+when(o.history[o.history.length-1].at):""}</span></div>
   </article>`;
@@ -178,9 +276,49 @@ $("login-form").onsubmit=async e=>{
   try{const r=await fetch("api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("pw").value})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Sign in failed.");$("pw").value="";load()}
   catch(x){$("login-err").textContent=x.message}
 };
-$("logout").onclick=async()=>{await fetch("api/admin/logout",{method:"POST"});show("login")};
+$("logout").onclick=$("logout2").onclick=async()=>{await fetch("api/admin/logout",{method:"POST"});show("login")};
 $("refresh").onclick=load;
-document.querySelectorAll('[role="tab"]').forEach(t=>t.onclick=()=>{state.tab=t.id.slice(2);document.querySelectorAll('[role="tab"]').forEach(x=>x.setAttribute("aria-selected",x===t));["orders","messages","promos","delivery"].forEach(k=>$("p-"+k).hidden=state.tab!==k);if(state.tab==="delivery"&&!dl.loaded)loadDelivery()});
+const TITLE={orders:"Orders",messages:"Messages",menu:"Menu prices",delivery:"Delivery areas",promos:"Promo codes"};
+document.querySelectorAll('[role="tab"]').forEach(t=>t.onclick=()=>{state.tab=t.id.slice(2);$("page-title").textContent=TITLE[state.tab];scrollTo(0,0);document.querySelectorAll('[role="tab"]').forEach(x=>x.setAttribute("aria-selected",x===t));["orders","messages","promos","menu","delivery"].forEach(k=>$("p-"+k).hidden=state.tab!==k);$("stats").hidden=state.tab!=="orders";if(state.tab==="delivery"&&!dl.loaded)loadDelivery();if(state.tab==="menu"&&!mn.loaded)loadMenu()});
+
+/* ---------- menu prices ---------- */
+/* Prices per size, and a sold-out switch per product. Saved on the server ("settings" tab of the Google Sheet). */
+const mn={loaded:false,dirty:false,busy:false,products:[],categories:[],saved:null,warning:""};
+async function loadMenu(){
+  $("menu").innerHTML=`<p class="ad-empty">Loading…</p>`;
+  try{const j=await api("menu");
+    Object.assign(mn,{loaded:true,dirty:false,categories:j.categories,saved:j.saved,warning:j.warning||"",products:j.products.map(p=>({...p,variants:p.variants.map(v=>({...v,price:pounds(v.priceMinor),def:pounds(v.defaultMinor)}))}))});
+    renderMenu();
+  }catch(x){if(x.message!=="auth")$("menu").innerHTML=`<p class="lk-alert">${esc(x.message)}</p>`}
+}
+function menuDirty(){mn.dirty=true;$("menu").querySelector(".ad-savebar")?.classList.add("is-dirty");const s=$("mn-status");if(s)s.textContent="You have unsaved changes.";["mn-save","mn-undo"].forEach(id=>{const b=$(id);if(b)b.disabled=false})}
+function renderMenu(){
+  $("menu").innerHTML=`${mn.warning?`<p class="ad-warn" style="margin-bottom:1rem">${esc(mn.warning)}</p>`:""}
+  <p class="ad-meta" style="margin-bottom:1rem">Change any price (in Egyptian pounds) and press Save. Untick <b>On the menu</b> to show an item as sold out. The menu, cart and checkout use the new prices straight away.</p>
+  ${mn.categories.map(c=>{const list=mn.products.map((p,i)=>({p,i})).filter(({p})=>p.category===c.slug);return list.length?`<div class="ad-card" style="margin-top:1rem"><h2 class="ad-h2">${esc(c.name)}</h2>
+    <div class="ad-scroll" style="margin-top:.5rem"><table class="ad-table ad-mtable"><thead><tr><th style="white-space:nowrap">On the menu</th><th>Product</th><th>Sizes and prices (EGP)</th></tr></thead><tbody>
+    ${list.map(({p,i})=>`<tr class="${p.available?"":"is-off"}"><td class="tight"><label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" data-p="${i}" data-k="available" ${p.available?"checked":""} style="width:1.2rem;height:1.2rem"> ${p.available?"Yes":"Sold out"}</label></td>
+      <td><div style="display:flex;gap:.6rem;align-items:center">${p.image?`<img src="${esc(p.image)}" alt="" width="44" height="44" style="width:44px;height:44px;object-fit:contain;border-radius:.6rem;background:var(--color-cream)">`:""}<b>${esc(p.name)}</b></div></td>
+      <td><div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:.75rem 1.25rem">${p.variants.map((v,j)=>`<label style="display:grid;align-content:start;gap:.25rem;font-size:.85rem;color:var(--color-choco)">${esc(v.label)}<input class="ad-in money" type="number" min="1" step="1" inputmode="decimal" data-p="${i}" data-v="${j}" value="${esc(v.price)}" aria-label="${esc(p.name)}, ${esc(v.label)} price">${v.price!==""&&+v.price!==v.def?`<span class="ad-meta">was ${v.def}</span>`:""}</label>`).join("")}</div></td></tr>`).join("")}
+    </tbody></table></div></div>`:""}).join("")}
+  ${sheetNote(mn.warning)}
+  <div class="ad-savebar ${mn.dirty?"is-dirty":""}"><button type="button" id="mn-save" class="ad-btn dark" ${mn.dirty&&!mn.busy?"":"disabled"}>${mn.busy?"Saving…":"Save changes"}</button>
+    <button type="button" id="mn-undo" class="ad-btn" ${mn.dirty&&!mn.busy?"":"disabled"}>Undo changes</button>
+    <span id="mn-status" class="ad-meta" role="status">${mn.dirty?"You have unsaved changes.":mn.saved?"Saved "+when(mn.saved.updatedAt)+". The website uses these prices.":"Showing the starting prices. Nothing has been changed here yet."}</span></div>`;
+}
+$("menu").addEventListener("input",e=>{const t=e.target;if(t.dataset.v==null)return;mn.products[+t.dataset.p].variants[+t.dataset.v].price=t.value;menuDirty()});
+$("menu").addEventListener("change",e=>{const t=e.target;if(t.dataset.k==="available"){mn.products[+t.dataset.p].available=t.checked;menuDirty();renderMenu()}});
+$("menu").addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="mn-undo")return loadMenu();
+  if(b.id!=="mn-save")return;
+  mn.busy=true;renderMenu();
+  try{
+    const products={};mn.products.forEach(p=>{products[p.slug]={available:p.available,variants:Object.fromEntries(p.variants.map(v=>[v.id,v.price]))}});
+    await api("menu",{method:"PUT",body:JSON.stringify({products})});
+    mn.busy=false;await loadMenu();$("mn-status").textContent="Saved. Customers see the new prices now.";
+  }catch(x){mn.busy=false;renderMenu();if(x.message!=="auth"){const s=$("mn-status");s.textContent=x.message;s.style.color="#8c2a1d"}}
+});
 
 /* ---------- delivery areas and prices ---------- */
 /* Edited here, saved on the server ("settings" tab of the Google Sheet), used by the checkout straight away. Prices are typed in EGP. */
@@ -197,8 +335,9 @@ async function loadDelivery(){
     renderDelivery();
   }catch(x){if(x.message!=="auth")$("delivery").innerHTML=`<p class="lk-alert">${esc(x.message)}</p>`}
 }
+const sheetNote=w=>w&&/script/.test(w)?`<div class="ad-card" style="margin-top:1rem"><h2 class="ad-h2">One-time Google Sheet update</h2><ol class="ad-meta" style="margin-top:.5rem;list-style:decimal;padding-left:1.25rem;line-height:1.7"><li>Open your Google Sheet, then <b>Extensions → Apps Script</b> (الإضافات ← Apps Script).</li><li>Delete the code there, paste the new <b>google-sheet/Code.gs</b> from the website's files and click <b>Save</b>.</li><li><b>Deploy → Manage deployments</b> (نشر ← إدارة عمليات النشر), click the pencil, set <b>Version</b> to <b>New version</b> and click <b>Deploy</b>.</li><li>Come back here and click Save. The web app address doesn't change, so nothing else needs updating.</li></ol></div>`:"";
 const zoneName=z=>[z.name,z.nameAr].filter(Boolean).join(" · ")||"New zone";
-function markDirty(){dl.dirty=true;const s=$("dl-status");if(s)s.textContent="You have unsaved changes.";const b=$("dl-save");if(b)b.disabled=false}
+function markDirty(){dl.dirty=true;$("delivery").querySelector(".ad-savebar")?.classList.add("is-dirty");const s=$("dl-status");if(s)s.textContent="You have unsaved changes.";const b=$("dl-save");if(b)b.disabled=false}
 function renderDelivery(){
   const q=dl.search.trim().toLowerCase();
   const zoneOpts=cur=>dl.zones.map(z=>`<option value="${esc(z.id)}" ${z.id===cur?"selected":""}>${esc(zoneName(z))}</option>`).join("");
@@ -233,9 +372,9 @@ function renderDelivery(){
       <td class="tight"><button type="button" class="ad-btn del" data-del="areas" data-i="${i}">Delete</button></td></tr>`).join("")||`<tr><td colspan="6" class="ad-meta">No areas match.</td></tr>`}
     </tbody></table></div></div>
 
-  ${dl.warning&&/script/.test(dl.warning)?`<div class="ad-card" style="margin-top:1rem"><h2 class="ad-h2">One-time Google Sheet update</h2><ol class="ad-meta" style="margin-top:.5rem;list-style:decimal;padding-left:1.25rem;line-height:1.7"><li>Open your Google Sheet, then <b>Extensions → Apps Script</b> (الإضافات ← Apps Script).</li><li>Delete the code there, paste the new <b>google-sheet/Code.gs</b> from the website's files and click <b>Save</b>.</li><li><b>Deploy → Manage deployments</b> (نشر ← إدارة عمليات النشر), click the pencil, set <b>Version</b> to <b>New version</b> and click <b>Deploy</b>.</li><li>Come back here and click Save. The web app address doesn't change, so nothing else needs updating.</li></ol></div>`:""}
+  ${sheetNote(dl.warning)}
 
-  <div class="ad-savebar"><button type="button" id="dl-save" class="ad-btn dark" ${dl.dirty&&!dl.busy?"":"disabled"}>${dl.busy?"Saving…":"Save changes"}</button>
+  <div class="ad-savebar ${dl.dirty?"is-dirty":""}"><button type="button" id="dl-save" class="ad-btn dark" ${dl.dirty&&!dl.busy?"":"disabled"}>${dl.busy?"Saving…":"Save changes"}</button>
     <button type="button" id="dl-undo" class="ad-btn" ${dl.dirty&&!dl.busy?"":"disabled"}>Undo changes</button>
     <span id="dl-status" class="ad-meta" role="status">${dl.dirty?"You have unsaved changes.":dl.saved?"Saved "+when(dl.saved.updatedAt)+". The website uses these prices.":"Showing the starting list. Nothing has been changed here yet."}</span></div>`;
 }
@@ -272,8 +411,14 @@ $("delivery").addEventListener("click",async e=>{
     }catch(x){dl.busy=false;renderDelivery();if(x.message!=="auth"){$("dl-status").textContent=x.message;$("dl-status").style.color="#8c2a1d";setTimeout(()=>{const s=$("dl-status");if(s)s.style.color=""},6000)}}
   }
 });
-addEventListener("beforeunload",e=>{if(dl.dirty){e.preventDefault();e.returnValue=""}});
+addEventListener("beforeunload",e=>{if(dl.dirty||mn.dirty){e.preventDefault();e.returnValue=""}});
 $("filters").onclick=e=>{const b=e.target.closest("[data-f]");if(b){state.filter=b.dataset.f;render()}};
+$("orders").onclick=async e=>{
+  const nb=e.target.closest("[data-next]");
+  if(nb){nb.disabled=true;try{const j=await api("orders/"+nb.dataset.next,{method:"PATCH",body:JSON.stringify({status:nb.dataset.to})});const i=state.orders.findIndex(o=>o.id===j.order.id);state.orders[i]=j.order;render();err("")}catch(x){if(x.message!=="auth")err(x.message);nb.disabled=false}return}
+  const r=e.target.closest("tr[data-open]");
+  if(r&&!e.target.closest("a,select")){state.open=state.open===r.dataset.open?null:r.dataset.open;render()}
+};
 $("orders").onchange=async e=>{const s=e.target.closest("[data-status]");if(!s)return;s.disabled=true;
   try{const j=await api("orders/"+s.dataset.status,{method:"PATCH",body:JSON.stringify({status:s.value})});const i=state.orders.findIndex(o=>o.id===j.order.id);state.orders[i]=j.order;render();err("")}catch(x){if(x.message!=="auth")err(x.message);s.disabled=false}};
 $("messages").onclick=async e=>{const b=e.target.closest("[data-read]");if(!b)return;
