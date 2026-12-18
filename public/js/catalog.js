@@ -3,6 +3,7 @@
 /* pickup: set "enabled": false to hide the pickup option (the server then refuses pickup orders).
    "location", "instructions" and "hours" are shown at checkout. "slots": null means pickup uses the same time windows as delivery;
    or give a list shaped like delivery.slots for different pickup times. */
-/* each area's delivery fee comes from its zone: change fees in delivery.zones */
+/* each area's delivery fee comes from its zone. These zones and areas are only the starting list: the owner edits
+   areas and prices in the kitchen dashboard (Delivery areas), and the saved version replaces these. */
 CATALOG.delivery.areas.forEach(function(a){for(var i=0;i<CATALOG.delivery.zones.length;i++){if(CATALOG.delivery.zones[i].id===a.zone)a.feeMinor=CATALOG.delivery.zones[i].feeMinor}});
 if(typeof module!=="undefined"&&module.exports)module.exports=CATALOG;else root.LOKI_CATALOG=CATALOG;})(this);

@@ -70,6 +70,9 @@ const SHEET_COLUMNS = {
     ["Subtotal (EGP)", o => egpPlain(o.subtotalMinor)], ["Delivery (EGP)", o => egpPlain(o.deliveryMinor)], ["Total (EGP)", o => egpPlain(o.totalMinor)],
     ["Payment", o => o.paymentLabel], ["Notes", o => o.notes || ""],
   ],
+  settings: [
+    ["Setting", r => (r.id === "delivery" ? "Delivery areas and prices (edit in the kitchen dashboard)" : r.id)], ["Updated (Cairo time)", r => cairoStamp(r.updatedAt || r.createdAt)],
+  ],
   messages: [
     ["Received (Cairo time)", m => cairoStamp(m.createdAt)], ["Read", m => (m.read ? "yes" : "no")], ["Name", m => m.name],
     ["Contact", m => m.contact], ["Topic", m => m.topic], ["Message", m => m.message],
@@ -172,6 +175,7 @@ if (!BACKEND) {
 }
 const orders = new Store("orders");
 const messages = new Store("messages");
+const settings = new Store("settings");
 
 /* ---------- helpers ---------- */
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
@@ -247,6 +251,82 @@ function validDates(method = "delivery") {
   const today = cairoNow().date; const out = [];
   for (let i = 0; i < D.daysAhead; i++) { const d = addDays(today, i); if (slotsFor(d, method).length) out.push(d); }
   return out;
+}
+
+/* ---------- delivery areas and fees: catalog.js has the defaults, the kitchen dashboard can change them ----------
+ * The dashboard saves one record (id "delivery") in the "settings" store: zones with a fee, areas with a zone and
+ * an optional fee of their own, the free-delivery threshold and the minimum order. Until it's saved, catalog.js is used. */
+const DEFAULT_DELIVERY = {
+  zones: D.zones.map(z => ({ id: z.id, name: z.name, nameAr: z.nameAr || "", feeMinor: z.feeMinor })),
+  areas: D.areas.map(a => ({ id: a.id, name: a.name, nameAr: a.nameAr || "", zone: a.zone, feeMinor: null, active: true })),
+  freeOverMinor: D.freeOverMinor, minOrderMinor: D.minOrderMinor,
+};
+const SETTINGS_TTL = 30_000; // serverless copies re-read the settings at most this often
+let deliveryCache = null; // { at, cfg, saved, warning }
+/* The effective delivery settings: catalog.js defaults with the saved record on top.
+   If the settings can't be read (e.g. the Google Sheet script is older than this feature), the defaults are used. */
+async function deliverySettings() {
+  if (deliveryCache && ((!SERVERLESS && !deliveryCache.warning) || Date.now() - deliveryCache.at < SETTINGS_TTL)) return deliveryCache;
+  let rec = null, warning = "";
+  try { settings.cache = null; rec = (await settings.all()).find(r => r.id === "delivery") || null; }
+  catch (e) {
+    warning = /Unknown sheet/.test(e.message) ? "Your Google Sheet script needs a one-time update before changes can be saved (see the note below)." : "Couldn't read the saved delivery settings: " + e.message;
+    console.warn("[settings]", e.message);
+  }
+  const base = rec || DEFAULT_DELIVERY;
+  const zones = base.zones.map(z => ({ ...z }));
+  const areas = base.areas.map(a => { const z = zones.find(x => x.id === a.zone); return { ...a, active: a.active !== false, ownFeeMinor: a.feeMinor ?? null, feeMinor: a.feeMinor ?? (z ? z.feeMinor : 0) }; });
+  const cfg = { ...D, zones, areas, freeOverMinor: base.freeOverMinor ?? D.freeOverMinor, minOrderMinor: base.minOrderMinor ?? D.minOrderMinor };
+  deliveryCache = { at: Date.now(), cfg, saved: rec ? { updatedAt: rec.updatedAt } : null, warning };
+  if (warning) deliveryCache.at = Date.now() - SETTINGS_TTL + 5000; // try again soon
+  return deliveryCache;
+}
+const deliveryCfg = async () => (await deliverySettings()).cfg;
+/* What the shop page needs: active areas only, each with its final fee. */
+function publicDelivery(cfg) {
+  const areas = cfg.areas.filter(a => a.active).map(a => ({ id: a.id, name: a.name, nameAr: a.nameAr, zone: a.zone, feeMinor: a.feeMinor }));
+  const zones = cfg.zones.filter(z => areas.some(a => a.zone === z.id));
+  return { zones, areas, freeOverMinor: cfg.freeOverMinor, minOrderMinor: cfg.minOrderMinor };
+}
+const slugify = s => String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 40);
+/* Checks what the dashboard sends and turns it into the record that is saved. Money comes in as EGP (numbers). */
+function cleanDeliverySettings(b) {
+  const bad = msg => { throw new HttpError(422, msg); };
+  const money = (v, what, { allowEmpty = false } = {}) => {
+    if (allowEmpty && (v === null || v === undefined || v === "")) return null;
+    const n = Number(v);
+    if (v === "" || v === null || !Number.isFinite(n) || n < 0 || n > 100000) bad(`${what} must be a number of pounds between 0 and 100,000.`);
+    return Math.round(n * 100);
+  };
+  const used = new Set();
+  const newId = (raw, name, prefix) => {
+    // ids the dashboard made up for new rows ("new-3") are replaced by one made from the name
+    let id = /^[a-z0-9][a-z0-9-]{0,59}$/.test(String(raw || "")) && !/^new-\d+$/.test(raw) ? String(raw) : slugify(name) || prefix;
+    if (!/^[a-z0-9]/.test(id)) id = prefix + "-" + id;
+    let out = id, n = 2; while (used.has(out)) out = id + "-" + n++;
+    used.add(out); return out;
+  };
+  if (!Array.isArray(b.zones) || !b.zones.length) bad("Add at least one zone.");
+  if (b.zones.length > 30) bad("That's too many zones (30 at most).");
+  if (!Array.isArray(b.areas)) bad("The list of areas is missing.");
+  if (b.areas.length > 300) bad("That's too many areas (300 at most).");
+  const zoneIds = new Map(); // id sent by the page -> saved id
+  const zones = b.zones.map((z, i) => {
+    const name = str(z?.name, 60), nameAr = str(z?.nameAr, 60);
+    if (!name && !nameAr) bad(`Zone ${i + 1} needs a name.`);
+    const id = newId(z.id, name || "zone-" + (i + 1), "zone");
+    zoneIds.set(String(z.id ?? id), id);
+    return { id, name: name || nameAr, nameAr: name ? nameAr : "", feeMinor: money(z.fee, `The delivery price of ${name || nameAr}`) };
+  });
+  const areas = b.areas.map((a, i) => {
+    const name = str(a?.name, 60), nameAr = str(a?.nameAr, 60);
+    if (!name && !nameAr) bad(`Area ${i + 1} needs a name.`);
+    const zone = zoneIds.get(String(a.zone));
+    if (!zone) bad(`Choose a zone for ${name || nameAr}.`);
+    return { id: newId(a.id, name || "area-" + (i + 1), "area"), name: name || nameAr, nameAr: name ? nameAr : "", zone, feeMinor: money(a.fee, `The delivery price of ${name || nameAr}`, { allowEmpty: true }), active: a.active !== false };
+  });
+  if (!areas.some(a => a.active)) bad("At least one area must be switched on, or customers can't choose home delivery.");
+  return { zones, areas, freeOverMinor: money(b.freeOver, "Free delivery from"), minOrderMinor: money(b.minOrder, "The minimum order") };
 }
 
 /* ---------- pricing: the server is the only source of truth ---------- */
@@ -357,7 +437,8 @@ async function createOrder(req) {
   if (email && !EMAIL_RE.test(email)) errors.email = "That email doesn't look right.";
   const method = dl.method === "pickup" ? "pickup" : "delivery";
   if (method === "pickup" && !PICKUP) throw new HttpError(422, "Pickup isn't available right now. Please choose home delivery.", { errors: { method: "Pickup isn't available right now. Please choose home delivery." } });
-  const area = method === "delivery" ? D.areas.find(a => a.id === dl.area) : null;
+  const DC = await deliveryCfg();
+  const area = method === "delivery" ? DC.areas.find(a => a.id === dl.area && a.active) : null;
   if (method === "delivery" && !area) errors.area = "Choose your delivery area.";
   const address = method === "delivery" ? str(dl.address, 200) : "", details = method === "delivery" ? str(dl.details, 120) : "", landmark = method === "delivery" ? str(dl.landmark, 120) : "";
   if (method === "delivery" && address.length < 5) errors.address = "Add your street and building.";
@@ -371,7 +452,7 @@ async function createOrder(req) {
   const notes = str(b.notes, 500);
 
   const { items, subtotalMinor } = priceCart(b.items);
-  if (subtotalMinor < D.minOrderMinor) throw new HttpError(400, `The minimum order is ${egp(D.minOrderMinor)}.`);
+  if (subtotalMinor < DC.minOrderMinor) throw new HttpError(400, `The minimum order is ${egp(DC.minOrderMinor)}.`);
   // Promo codes: only the code is taken from the browser. Whether it works, and the discount, are decided here.
   let codes = [];
   try { codes = readPromoCodes(b); for (const c of codes) checkPromo(c, { subtotalMinor }); } // usage limits are checked again below, while the orders list is locked
@@ -380,7 +461,7 @@ async function createOrder(req) {
 
   const record = await orders.update(list => {
     const promos = codes.map(c => checkPromo(c, { subtotalMinor, orderList: list }));
-    const q = PRICING.quote({ lines: items, promos, method, area, delivery: D });
+    const q = PRICING.quote({ lines: items, promos, method, area, delivery: DC });
     if (q.totalMinor < 0 || q.discountMinor > q.subtotalMinor) throw new HttpError(500, "Order total didn't add up.");
     const today = cairoNow().date.replace(/-/g, "").slice(2);
     const n = list.filter(o => o.number.startsWith("LK-" + today)).length + 1;
@@ -466,6 +547,7 @@ async function api(req, res, url) {
   const p = url.pathname, m = req.method;
   if (p === "/api/health" && m === "GET") return send(res, 200, { ok: true, storage: BACKEND ? BACKEND.label : "files", time: new Date().toISOString() });
   if (p === "/api/delivery-slots" && m === "GET") { const meth = url.searchParams.get("method") === "pickup" ? "pickup" : "delivery"; return send(res, 200, { dates: validDates(meth).map(d => ({ date: d, slots: slotsFor(d, meth).map(s => s.id) })) }); }
+  if (p === "/api/delivery" && m === "GET") return send(res, 200, publicDelivery(await deliveryCfg()));
   if (p === "/api/promo" && m === "POST") return send(res, 200, await validatePromo(req));
   if (p === "/api/orders" && m === "POST") return send(res, 201, await createOrder(req));
   if (p === "/api/contact" && m === "POST") return send(res, 201, await createMessage(req));
@@ -484,6 +566,21 @@ async function api(req, res, url) {
         const used = list.filter(o => o.promo && o.promo.id === c.id && o.status !== "cancelled");
         return { ...c, status: promoState(c, today), usageCount: used.length, discountGivenMinor: used.reduce((s, o) => s + (o.discountMinor || 0), 0) };
       }) });
+    }
+    if (p === "/api/admin/delivery" && m === "GET") {
+      const s = await deliverySettings();
+      return send(res, 200, { ...s.cfg, areas: s.cfg.areas.map(a => ({ ...a, feeMinor: a.ownFeeMinor })), pickup: undefined, payments: undefined, slots: undefined, saved: s.saved, warning: s.warning, storage: BACKEND ? BACKEND.label : "files" });
+    }
+    if (p === "/api/admin/delivery" && m === "PUT") {
+      const rec = { id: "delivery", ...cleanDeliverySettings(await readJson(req, 100_000)), updatedAt: new Date().toISOString() };
+      try { await settings.update(list => { const i = list.findIndex(r => r.id === "delivery"); if (i >= 0) list[i] = { ...rec, createdAt: list[i].createdAt }; else list.push({ ...rec, createdAt: rec.updatedAt }); }); }
+      catch (e) {
+        if (/Unknown sheet/.test(e.message)) throw new HttpError(409, "Not saved: your Google Sheet script needs a one-time update first. Paste the new google-sheet/Code.gs into Apps Script and deploy a new version (see the note below).");
+        throw e;
+      }
+      deliveryCache = null;
+      const s = await deliverySettings();
+      return send(res, 200, { ok: true, saved: s.saved, ...publicDelivery(s.cfg) });
     }
     let mm;
     if ((mm = p.match(/^\/api\/admin\/orders\/([\w-]+)$/)) && m === "PATCH") {
