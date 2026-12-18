@@ -1,9 +1,17 @@
 {
   "name": "lokis-cookies",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "Loki's Cookies website with cart, checkout, contact form and kitchen dashboard",
+  "description": "Loki's Cookies online shop: menu, cart, checkout, promo codes and a kitchen dashboard",
+  "license": "UNLICENSED",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" }
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/api.test.js test/unit.test.js",
+    "check": "node -e \"const fs=require('fs'),p=require('path'),{execFileSync:x}=require('child_process');const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(p.join(d,e.name)):e.name.endsWith('.js')?[p.join(d,e.name)]:[]);for(const f of ['server.js',...walk('api'),...walk('src'),...walk('config'),...walk('public/js'),...walk('test')])x(process.execPath,['--check',f],{stdio:'inherit'});console.log('Syntax OK')\""
+  },
+  "engines": {
+    "node": ">=18"
+  }
 }

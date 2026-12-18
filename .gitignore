@@ -1,3 +1,27 @@
+# Dependencies (the site has none, but tools might)
 node_modules/
+
+# Local settings and secrets
 .env
+.env.*
+!.env.example
+
+# Orders and messages saved locally
 data/
+
+# Vercel
+.vercel/
+
+# Logs and test output
+*.log
+npm-debug.log*
+coverage/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
