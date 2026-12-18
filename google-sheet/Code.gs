@@ -1,14 +1,14 @@
 /**
  * Loki's Cookies: saves website orders and messages in this Google Sheet.
  *
- * Setup (see README, "Put it online"):
+ * Setup (see docs/deployment.md):
  *  1. In the Sheet: Extensions -> Apps Script. Delete what's there and paste this whole file.
  *  2. Deploy -> New deployment -> type "Web app". Execute as: Me. Who has access: Anyone.
- *     Copy the Web app URL into GOOGLE_SHEET_URL on Render.
+ *     Copy the Web app URL into GOOGLE_SHEET_URL in Vercel (Settings -> Environment Variables).
  *
  * The Web app URL is long and random, so keep it private: whoever has it can read the orders.
  * For a second lock, put a password in SECRET below and the same value in GOOGLE_SHEET_SECRET
- * on Render (optional).
+ * in Vercel (optional).
  *
  * Updating from an older copy: paste this file, Save, then Deploy -> Manage deployments -> pencil (Edit) ->
  * Version: New version -> Deploy. The Web app URL stays the same, so nothing changes on Vercel.

@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.webp binary
+*.png binary
+*.jpg binary
+*.woff2 binary
+# Prebuilt Tailwind output: don't show it in diffs or language stats
+public/css/tailwind.css linguist-generated=true -diff
