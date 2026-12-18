@@ -10,12 +10,16 @@
  * For a second lock, put a password in SECRET below and the same value in GOOGLE_SHEET_SECRET
  * on Render (optional).
  *
- * The site creates the "orders" and "messages" tabs itself. Read them freely, but change an
+ * Updating from an older copy: paste this file, Save, then Deploy -> Manage deployments -> pencil (Edit) ->
+ * Version: New version -> Deploy. The Web app URL stays the same, so nothing changes on Vercel.
+ *
+ * The site creates the "orders", "messages" and "settings" tabs itself. "settings" holds the delivery areas
+ * and prices you edit in the kitchen dashboard; change them there, not in the Sheet. Read them freely, but change an
  * order's status in the kitchen dashboard (/admin.html), not here: the site reads the hidden
  * "data" column at the end of each row, so edits elsewhere in the row are overwritten.
  */
 const SECRET = ""; // optional, see above
-const SHEETS = ["orders", "messages"];
+const SHEETS = ["orders", "messages", "settings"];
 
 function doPost(e) {
   let req;
