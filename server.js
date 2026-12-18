@@ -71,7 +71,7 @@ const SHEET_COLUMNS = {
     ["Payment", o => o.paymentLabel], ["Notes", o => o.notes || ""],
   ],
   settings: [
-    ["Setting", r => (r.id === "delivery" ? "Delivery areas and prices (edit in the kitchen dashboard)" : r.id)], ["Updated (Cairo time)", r => cairoStamp(r.updatedAt || r.createdAt)],
+    ["Setting", r => ({ delivery: "Delivery areas and prices (edit in the kitchen dashboard)", menu: "Menu prices and sold-out items (edit in the kitchen dashboard)" }[r.id] || r.id)], ["Updated (Cairo time)", r => cairoStamp(r.updatedAt || r.createdAt)],
   ],
   messages: [
     ["Received (Cairo time)", m => cairoStamp(m.createdAt)], ["Read", m => (m.read ? "yes" : "no")], ["Name", m => m.name],
@@ -262,24 +262,67 @@ const DEFAULT_DELIVERY = {
   freeOverMinor: D.freeOverMinor, minOrderMinor: D.minOrderMinor,
 };
 const SETTINGS_TTL = 30_000; // serverless copies re-read the settings at most this often
-let deliveryCache = null; // { at, cfg, saved, warning }
-/* The effective delivery settings: catalog.js defaults with the saved record on top.
-   If the settings can't be read (e.g. the Google Sheet script is older than this feature), the defaults are used. */
-async function deliverySettings() {
-  if (deliveryCache && ((!SERVERLESS && !deliveryCache.warning) || Date.now() - deliveryCache.at < SETTINGS_TTL)) return deliveryCache;
-  let rec = null, warning = "";
-  try { settings.cache = null; rec = (await settings.all()).find(r => r.id === "delivery") || null; }
+let settingsCache = null; // { at, recs: Map id -> record, warning }
+/* All saved dashboard settings (records "delivery" and "menu"). If they can't be read (e.g. the Google Sheet
+   script is older than this feature), the catalog.js defaults are used and the dashboard shows the warning. */
+async function loadSettings() {
+  if (settingsCache && ((!SERVERLESS && !settingsCache.warning) || Date.now() - settingsCache.at < SETTINGS_TTL)) return settingsCache;
+  let list = [], warning = "";
+  try { settings.cache = null; list = await settings.all(); }
   catch (e) {
-    warning = /Unknown sheet/.test(e.message) ? "Your Google Sheet script needs a one-time update before changes can be saved (see the note below)." : "Couldn't read the saved delivery settings: " + e.message;
+    warning = /Unknown sheet/.test(e.message) ? "Your Google Sheet script needs a one-time update before changes can be saved (see the note below)." : "Couldn't read the saved settings: " + e.message;
     console.warn("[settings]", e.message);
   }
+  settingsCache = { at: warning ? Date.now() - SETTINGS_TTL + 5000 : Date.now(), recs: new Map(list.map(r => [r.id, r])), warning }; // after a failure, try again soon
+  return settingsCache;
+}
+async function saveSetting(rec) {
+  try { await settings.update(list => { const i = list.findIndex(r => r.id === rec.id); if (i >= 0) list[i] = { ...rec, createdAt: list[i].createdAt }; else list.push({ ...rec, createdAt: rec.updatedAt }); }); }
+  catch (e) {
+    if (/Unknown sheet/.test(e.message)) throw new HttpError(409, "Not saved: your Google Sheet script needs a one-time update first. Paste the new google-sheet/Code.gs into Apps Script and deploy a new version (see the note below).");
+    throw e;
+  }
+  settingsCache = null;
+}
+/* The effective delivery settings: catalog.js defaults with the saved record on top. */
+async function deliverySettings() {
+  const st = await loadSettings(), rec = st.recs.get("delivery") || null;
   const base = rec || DEFAULT_DELIVERY;
   const zones = base.zones.map(z => ({ ...z }));
   const areas = base.areas.map(a => { const z = zones.find(x => x.id === a.zone); return { ...a, active: a.active !== false, ownFeeMinor: a.feeMinor ?? null, feeMinor: a.feeMinor ?? (z ? z.feeMinor : 0) }; });
   const cfg = { ...D, zones, areas, freeOverMinor: base.freeOverMinor ?? D.freeOverMinor, minOrderMinor: base.minOrderMinor ?? D.minOrderMinor };
-  deliveryCache = { at: Date.now(), cfg, saved: rec ? { updatedAt: rec.updatedAt } : null, warning };
-  if (warning) deliveryCache.at = Date.now() - SETTINGS_TTL + 5000; // try again soon
-  return deliveryCache;
+  return { cfg, saved: rec ? { updatedAt: rec.updatedAt } : null, warning: st.warning };
+}
+/* The effective menu: catalog.js products with the saved prices and sold-out switches on top.
+   The "menu" record is { products: { slug: { available, variants: { variantId: priceMinor } } } }. */
+async function menuSettings() {
+  const st = await loadSettings(), rec = st.recs.get("menu") || null, saved = (rec && rec.products) || {};
+  const products = CATALOG.products.map(p => {
+    const o = saved[p.slug] || {};
+    return { ...p, available: typeof o.available === "boolean" ? o.available : p.available !== false,
+      variants: p.variants.map(v => ({ ...v, defaultMinor: v.priceMinor, priceMinor: Number.isInteger(o.variants?.[v.id]) ? o.variants[v.id] : v.priceMinor })) };
+  });
+  return { products, saved: rec ? { updatedAt: rec.updatedAt } : null, warning: st.warning };
+}
+const menuProducts = async () => (await menuSettings()).products;
+const publicMenu = products => ({ products: products.map(p => ({ slug: p.slug, available: p.available, variants: p.variants.map(v => ({ id: v.id, priceMinor: v.priceMinor })) })) });
+function cleanMenuSettings(b) {
+  const bad = msg => { throw new HttpError(422, msg); };
+  if (!b || typeof b.products !== "object" || Array.isArray(b.products)) bad("The list of prices is missing.");
+  const out = {};
+  for (const p of CATALOG.products) {
+    const x = b.products[p.slug]; if (!x) continue;
+    const variants = {};
+    for (const v of p.variants) {
+      const raw = x.variants?.[v.id];
+      if (raw === undefined || raw === null || raw === "") continue;
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n <= 0 || n > 100000) bad(`The price of ${p.name} (${v.label}) must be a number of pounds above 0.`);
+      variants[v.id] = Math.round(n * 100);
+    }
+    out[p.slug] = { available: x.available !== false, variants };
+  }
+  return { products: out };
 }
 const deliveryCfg = async () => (await deliverySettings()).cfg;
 /* What the shop page needs: active areas only, each with its final fee. */
@@ -330,12 +373,13 @@ function cleanDeliverySettings(b) {
 }
 
 /* ---------- pricing: the server is the only source of truth ---------- */
-function priceCart(rawItems) {
+/* products: the effective menu (menuProducts()), so prices changed in the dashboard are used */
+function priceCart(rawItems, products) {
   if (!Array.isArray(rawItems) || !rawItems.length) throw new HttpError(400, "Your cart is empty.");
   if (rawItems.length > 30) throw new HttpError(400, "Too many different items in one order.");
   const merged = new Map();
   for (const it of rawItems) {
-    const p = CATALOG.products.find(x => x.slug === it?.slug);
+    const p = products.find(x => x.slug === it?.slug);
     const v = p?.variants.find(x => x.id === it?.variant);
     if (!p || !v) throw new HttpError(400, "One of the items in your cart is no longer on the menu. Please refresh and try again.");
     if (p.available === false) throw new HttpError(409, `${p.name} is sold out right now.`);
@@ -398,7 +442,7 @@ async function validatePromo(req) {
   checkOrigin(req);
   limit("promo:" + clientIp(req), 30, 10 * 60_000); // stops guessing codes
   const b = await readJson(req, 10_000);
-  const priced = Array.isArray(b.items) && b.items.length ? priceCart(b.items) : null;
+  const priced = Array.isArray(b.items) && b.items.length ? priceCart(b.items, await menuProducts()) : null;
   const p = findPromo(normCode(b.code));
   const orderList = p && p.usageLimit != null ? await orders.all() : null;
   const promo = checkPromo(b.code, { subtotalMinor: priced ? priced.subtotalMinor : null, orderList });
@@ -451,7 +495,7 @@ async function createOrder(req) {
   if (!pay) errors.payment = "Choose how you'd like to pay.";
   const notes = str(b.notes, 500);
 
-  const { items, subtotalMinor } = priceCart(b.items);
+  const { items, subtotalMinor } = priceCart(b.items, await menuProducts());
   if (subtotalMinor < DC.minOrderMinor) throw new HttpError(400, `The minimum order is ${egp(DC.minOrderMinor)}.`);
   // Promo codes: only the code is taken from the browser. Whether it works, and the discount, are decided here.
   let codes = [];
@@ -547,6 +591,7 @@ async function api(req, res, url) {
   const p = url.pathname, m = req.method;
   if (p === "/api/health" && m === "GET") return send(res, 200, { ok: true, storage: BACKEND ? BACKEND.label : "files", time: new Date().toISOString() });
   if (p === "/api/delivery-slots" && m === "GET") { const meth = url.searchParams.get("method") === "pickup" ? "pickup" : "delivery"; return send(res, 200, { dates: validDates(meth).map(d => ({ date: d, slots: slotsFor(d, meth).map(s => s.id) })) }); }
+  if (p === "/api/menu" && m === "GET") return send(res, 200, publicMenu(await menuProducts()));
   if (p === "/api/delivery" && m === "GET") return send(res, 200, publicDelivery(await deliveryCfg()));
   if (p === "/api/promo" && m === "POST") return send(res, 200, await validatePromo(req));
   if (p === "/api/orders" && m === "POST") return send(res, 201, await createOrder(req));
@@ -572,15 +617,18 @@ async function api(req, res, url) {
       return send(res, 200, { ...s.cfg, areas: s.cfg.areas.map(a => ({ ...a, feeMinor: a.ownFeeMinor })), pickup: undefined, payments: undefined, slots: undefined, saved: s.saved, warning: s.warning, storage: BACKEND ? BACKEND.label : "files" });
     }
     if (p === "/api/admin/delivery" && m === "PUT") {
-      const rec = { id: "delivery", ...cleanDeliverySettings(await readJson(req, 100_000)), updatedAt: new Date().toISOString() };
-      try { await settings.update(list => { const i = list.findIndex(r => r.id === "delivery"); if (i >= 0) list[i] = { ...rec, createdAt: list[i].createdAt }; else list.push({ ...rec, createdAt: rec.updatedAt }); }); }
-      catch (e) {
-        if (/Unknown sheet/.test(e.message)) throw new HttpError(409, "Not saved: your Google Sheet script needs a one-time update first. Paste the new google-sheet/Code.gs into Apps Script and deploy a new version (see the note below).");
-        throw e;
-      }
-      deliveryCache = null;
+      await saveSetting({ id: "delivery", ...cleanDeliverySettings(await readJson(req, 100_000)), updatedAt: new Date().toISOString() });
       const s = await deliverySettings();
       return send(res, 200, { ok: true, saved: s.saved, ...publicDelivery(s.cfg) });
+    }
+    if (p === "/api/admin/menu" && m === "GET") {
+      const s = await menuSettings();
+      return send(res, 200, { categories: CATALOG.categories.map(c => ({ slug: c.slug, name: c.name })), products: s.products.map(p => ({ slug: p.slug, name: p.name, category: p.category, available: p.available, image: (p.images[0] || {}).src || "", variants: p.variants.map(v => ({ id: v.id, label: v.label, priceMinor: v.priceMinor, defaultMinor: v.defaultMinor })) })), saved: s.saved, warning: s.warning });
+    }
+    if (p === "/api/admin/menu" && m === "PUT") {
+      await saveSetting({ id: "menu", ...cleanMenuSettings(await readJson(req, 50_000)), updatedAt: new Date().toISOString() });
+      const s = await menuSettings();
+      return send(res, 200, { ok: true, saved: s.saved, ...publicMenu(s.products) });
     }
     let mm;
     if ((mm = p.match(/^\/api\/admin\/orders\/([\w-]+)$/)) && m === "PATCH") {

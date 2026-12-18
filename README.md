@@ -47,6 +47,7 @@ Everything lives in **`public/js/catalog.js`**. The website and the server both 
 
 - Prices are in piastres: `7500` = EGP 75.
 - `delivery.freeOverMinor` sets the free-delivery threshold, and `minOrderMinor` sets the minimum order.
+- **Menu prices and sold-out items are edited in the kitchen dashboard** (`/admin.html` → **Menu prices**). The prices in `catalog.js` are only the starting prices, used until the first save. Names, photos and new products are still changed in `catalog.js`.
 - **Delivery areas and prices are edited in the kitchen dashboard** (`/admin.html` → **Delivery areas**): zones and their price, areas (English and Arabic name, zone, an optional price of their own, on/off), the free-delivery amount and the minimum order. They are saved in storage (the "settings" tab of the Google Sheet) and used by the checkout straight away. `delivery.zones` and `delivery.areas` in `catalog.js` are only the starting list, used until the first save. `slots` lists the delivery windows (`notFriday` hides a slot on Fridays). `leadHours` is how much notice a same-day order needs.
 - **Google Sheet users:** the dashboard can only save delivery settings with the current `google-sheet/Code.gs`. If you set the Sheet up before this, paste the new file into Apps Script, Save, then **Deploy → Manage deployments → pencil → Version: New version → Deploy**. The web app address stays the same.
 - Set `"available": false` on a product to mark it sold out. The server then refuses orders for it.

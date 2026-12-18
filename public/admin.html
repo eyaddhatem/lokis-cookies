@@ -88,6 +88,7 @@
       <button type="button" role="tab" id="t-orders" aria-selected="true" aria-controls="p-orders" class="ad-tab">Orders <span id="n-orders" class="ad-pill" hidden></span></button>
       <button type="button" role="tab" id="t-messages" aria-selected="false" aria-controls="p-messages" class="ad-tab">Messages <span id="n-messages" class="ad-pill" hidden></span></button>
       <button type="button" role="tab" id="t-promos" aria-selected="false" aria-controls="p-promos" class="ad-tab">Promo codes</button>
+      <button type="button" role="tab" id="t-menu" aria-selected="false" aria-controls="p-menu" class="ad-tab">Menu prices</button>
       <button type="button" role="tab" id="t-delivery" aria-selected="false" aria-controls="p-delivery" class="ad-tab">Delivery areas</button>
       <span class="ad-meta" id="updated" style="margin-left:auto" aria-live="polite"></span>
       <button type="button" id="refresh" class="ad-btn">Refresh</button>
@@ -95,6 +96,7 @@
     <div id="p-orders" role="tabpanel" aria-labelledby="t-orders"><div class="ad-filters" id="filters" role="group" aria-label="Filter orders by status"></div><div class="ad-list" id="orders"></div></div>
     <div id="p-messages" role="tabpanel" aria-labelledby="t-messages" hidden><div class="ad-list" id="messages" style="margin-top:1.25rem"></div></div>
     <div id="p-promos" role="tabpanel" aria-labelledby="t-promos" hidden><div class="ad-card" style="margin-top:1.25rem"><div class="ad-scroll" id="promos"></div><p class="ad-meta" style="margin-top:1rem">Codes are set up in <b>promos.js</b> in the website's files (code, discount, start and end dates, on/off, minimum order, usage limit). Dates are Egypt time and the end date is the last day the code works. Usage counts every order that used the code, except cancelled ones.</p></div></div>
+    <div id="p-menu" role="tabpanel" aria-labelledby="t-menu" hidden><div id="menu" style="margin-top:1.25rem"><p class="ad-empty">Loading…</p></div></div>
     <div id="p-delivery" role="tabpanel" aria-labelledby="t-delivery" hidden><div id="delivery" style="margin-top:1.25rem"><p class="ad-empty">Loading…</p></div></div>
   </section>
   <p id="err" class="lk-alert" role="alert" style="margin-top:1rem"></p>
@@ -180,7 +182,46 @@ $("login-form").onsubmit=async e=>{
 };
 $("logout").onclick=async()=>{await fetch("api/admin/logout",{method:"POST"});show("login")};
 $("refresh").onclick=load;
-document.querySelectorAll('[role="tab"]').forEach(t=>t.onclick=()=>{state.tab=t.id.slice(2);document.querySelectorAll('[role="tab"]').forEach(x=>x.setAttribute("aria-selected",x===t));["orders","messages","promos","delivery"].forEach(k=>$("p-"+k).hidden=state.tab!==k);if(state.tab==="delivery"&&!dl.loaded)loadDelivery()});
+document.querySelectorAll('[role="tab"]').forEach(t=>t.onclick=()=>{state.tab=t.id.slice(2);document.querySelectorAll('[role="tab"]').forEach(x=>x.setAttribute("aria-selected",x===t));["orders","messages","promos","menu","delivery"].forEach(k=>$("p-"+k).hidden=state.tab!==k);if(state.tab==="delivery"&&!dl.loaded)loadDelivery();if(state.tab==="menu"&&!mn.loaded)loadMenu()});
+
+/* ---------- menu prices ---------- */
+/* Prices per size, and a sold-out switch per product. Saved on the server ("settings" tab of the Google Sheet). */
+const mn={loaded:false,dirty:false,busy:false,products:[],categories:[],saved:null,warning:""};
+async function loadMenu(){
+  $("menu").innerHTML=`<p class="ad-empty">Loading…</p>`;
+  try{const j=await api("menu");
+    Object.assign(mn,{loaded:true,dirty:false,categories:j.categories,saved:j.saved,warning:j.warning||"",products:j.products.map(p=>({...p,variants:p.variants.map(v=>({...v,price:pounds(v.priceMinor),def:pounds(v.defaultMinor)}))}))});
+    renderMenu();
+  }catch(x){if(x.message!=="auth")$("menu").innerHTML=`<p class="lk-alert">${esc(x.message)}</p>`}
+}
+function menuDirty(){mn.dirty=true;const s=$("mn-status");if(s)s.textContent="You have unsaved changes.";["mn-save","mn-undo"].forEach(id=>{const b=$(id);if(b)b.disabled=false})}
+function renderMenu(){
+  $("menu").innerHTML=`${mn.warning?`<p class="ad-warn" style="margin-bottom:1rem">${esc(mn.warning)}</p>`:""}
+  <p class="ad-meta" style="margin-bottom:1rem">Change any price (in Egyptian pounds) and press Save. Untick <b>On the menu</b> to show an item as sold out. The menu, cart and checkout use the new prices straight away.</p>
+  ${mn.categories.map(c=>{const list=mn.products.map((p,i)=>({p,i})).filter(({p})=>p.category===c.slug);return list.length?`<div class="ad-card" style="margin-top:1rem"><h2 class="ad-h2">${esc(c.name)}</h2>
+    <div class="ad-scroll" style="margin-top:.5rem"><table class="ad-table"><thead><tr><th style="white-space:nowrap">On the menu</th><th>Product</th><th>Sizes and prices (EGP)</th></tr></thead><tbody>
+    ${list.map(({p,i})=>`<tr class="${p.available?"":"is-off"}"><td class="tight"><label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" data-p="${i}" data-k="available" ${p.available?"checked":""} style="width:1.2rem;height:1.2rem"> ${p.available?"Yes":"Sold out"}</label></td>
+      <td><div style="display:flex;gap:.6rem;align-items:center">${p.image?`<img src="${esc(p.image)}" alt="" width="44" height="44" style="width:44px;height:44px;object-fit:contain;border-radius:.6rem;background:var(--color-cream)">`:""}<b>${esc(p.name)}</b></div></td>
+      <td><div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:.75rem 1.25rem">${p.variants.map((v,j)=>`<label style="display:grid;align-content:start;gap:.25rem;font-size:.85rem;color:var(--color-choco)">${esc(v.label)}<input class="ad-in money" type="number" min="1" step="1" inputmode="decimal" data-p="${i}" data-v="${j}" value="${esc(v.price)}" aria-label="${esc(p.name)}, ${esc(v.label)} price">${v.price!==""&&+v.price!==v.def?`<span class="ad-meta">was ${v.def}</span>`:""}</label>`).join("")}</div></td></tr>`).join("")}
+    </tbody></table></div></div>`:""}).join("")}
+  ${sheetNote(mn.warning)}
+  <div class="ad-savebar"><button type="button" id="mn-save" class="ad-btn dark" ${mn.dirty&&!mn.busy?"":"disabled"}>${mn.busy?"Saving…":"Save changes"}</button>
+    <button type="button" id="mn-undo" class="ad-btn" ${mn.dirty&&!mn.busy?"":"disabled"}>Undo changes</button>
+    <span id="mn-status" class="ad-meta" role="status">${mn.dirty?"You have unsaved changes.":mn.saved?"Saved "+when(mn.saved.updatedAt)+". The website uses these prices.":"Showing the starting prices. Nothing has been changed here yet."}</span></div>`;
+}
+$("menu").addEventListener("input",e=>{const t=e.target;if(t.dataset.v==null)return;mn.products[+t.dataset.p].variants[+t.dataset.v].price=t.value;menuDirty()});
+$("menu").addEventListener("change",e=>{const t=e.target;if(t.dataset.k==="available"){mn.products[+t.dataset.p].available=t.checked;menuDirty();renderMenu()}});
+$("menu").addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="mn-undo")return loadMenu();
+  if(b.id!=="mn-save")return;
+  mn.busy=true;renderMenu();
+  try{
+    const products={};mn.products.forEach(p=>{products[p.slug]={available:p.available,variants:Object.fromEntries(p.variants.map(v=>[v.id,v.price]))}});
+    await api("menu",{method:"PUT",body:JSON.stringify({products})});
+    mn.busy=false;await loadMenu();$("mn-status").textContent="Saved. Customers see the new prices now.";
+  }catch(x){mn.busy=false;renderMenu();if(x.message!=="auth"){const s=$("mn-status");s.textContent=x.message;s.style.color="#8c2a1d"}}
+});
 
 /* ---------- delivery areas and prices ---------- */
 /* Edited here, saved on the server ("settings" tab of the Google Sheet), used by the checkout straight away. Prices are typed in EGP. */
@@ -197,6 +238,7 @@ async function loadDelivery(){
     renderDelivery();
   }catch(x){if(x.message!=="auth")$("delivery").innerHTML=`<p class="lk-alert">${esc(x.message)}</p>`}
 }
+const sheetNote=w=>w&&/script/.test(w)?`<div class="ad-card" style="margin-top:1rem"><h2 class="ad-h2">One-time Google Sheet update</h2><ol class="ad-meta" style="margin-top:.5rem;list-style:decimal;padding-left:1.25rem;line-height:1.7"><li>Open your Google Sheet, then <b>Extensions → Apps Script</b> (الإضافات ← Apps Script).</li><li>Delete the code there, paste the new <b>google-sheet/Code.gs</b> from the website's files and click <b>Save</b>.</li><li><b>Deploy → Manage deployments</b> (نشر ← إدارة عمليات النشر), click the pencil, set <b>Version</b> to <b>New version</b> and click <b>Deploy</b>.</li><li>Come back here and click Save. The web app address doesn't change, so nothing else needs updating.</li></ol></div>`:"";
 const zoneName=z=>[z.name,z.nameAr].filter(Boolean).join(" · ")||"New zone";
 function markDirty(){dl.dirty=true;const s=$("dl-status");if(s)s.textContent="You have unsaved changes.";const b=$("dl-save");if(b)b.disabled=false}
 function renderDelivery(){
@@ -233,7 +275,7 @@ function renderDelivery(){
       <td class="tight"><button type="button" class="ad-btn del" data-del="areas" data-i="${i}">Delete</button></td></tr>`).join("")||`<tr><td colspan="6" class="ad-meta">No areas match.</td></tr>`}
     </tbody></table></div></div>
 
-  ${dl.warning&&/script/.test(dl.warning)?`<div class="ad-card" style="margin-top:1rem"><h2 class="ad-h2">One-time Google Sheet update</h2><ol class="ad-meta" style="margin-top:.5rem;list-style:decimal;padding-left:1.25rem;line-height:1.7"><li>Open your Google Sheet, then <b>Extensions → Apps Script</b> (الإضافات ← Apps Script).</li><li>Delete the code there, paste the new <b>google-sheet/Code.gs</b> from the website's files and click <b>Save</b>.</li><li><b>Deploy → Manage deployments</b> (نشر ← إدارة عمليات النشر), click the pencil, set <b>Version</b> to <b>New version</b> and click <b>Deploy</b>.</li><li>Come back here and click Save. The web app address doesn't change, so nothing else needs updating.</li></ol></div>`:""}
+  ${sheetNote(dl.warning)}
 
   <div class="ad-savebar"><button type="button" id="dl-save" class="ad-btn dark" ${dl.dirty&&!dl.busy?"":"disabled"}>${dl.busy?"Saving…":"Save changes"}</button>
     <button type="button" id="dl-undo" class="ad-btn" ${dl.dirty&&!dl.busy?"":"disabled"}>Undo changes</button>
@@ -272,7 +314,7 @@ $("delivery").addEventListener("click",async e=>{
     }catch(x){dl.busy=false;renderDelivery();if(x.message!=="auth"){$("dl-status").textContent=x.message;$("dl-status").style.color="#8c2a1d";setTimeout(()=>{const s=$("dl-status");if(s)s.style.color=""},6000)}}
   }
 });
-addEventListener("beforeunload",e=>{if(dl.dirty){e.preventDefault();e.returnValue=""}});
+addEventListener("beforeunload",e=>{if(dl.dirty||mn.dirty){e.preventDefault();e.returnValue=""}});
 $("filters").onclick=e=>{const b=e.target.closest("[data-f]");if(b){state.filter=b.dataset.f;render()}};
 $("orders").onchange=async e=>{const s=e.target.closest("[data-status]");if(!s)return;s.disabled=true;
   try{const j=await api("orders/"+s.dataset.status,{method:"PATCH",body:JSON.stringify({status:s.value})});const i=state.orders.findIndex(o=>o.id===j.order.id);state.orders[i]=j.order;render();err("")}catch(x){if(x.message!=="auth")err(x.message);s.disabled=false}};
