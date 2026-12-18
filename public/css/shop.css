@@ -1,5 +1,5 @@
 /* Loki's Cookies, Phase 2: cart drawer, checkout, order confirmation, toasts.
-   Built on the theme tokens from styles.css (colours, fonts). */
+   Built on the theme tokens from tailwind.css (colours, fonts). */
 
 /* header cart button + count */
 .lk-cartbtn{position:relative;display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:999px;color:var(--color-choco);transition:background-color .2s}
