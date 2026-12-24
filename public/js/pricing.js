@@ -10,6 +10,7 @@
   function isEligible(promo, line) {
     var e = promo.eligible;
     if (!e || e === "all") return true;
+    if (e.except) return e.except.indexOf(line.category) < 0;
     return (e.products || []).indexOf(line.slug) >= 0 || (e.categories || []).indexOf(line.category) >= 0;
   }
 

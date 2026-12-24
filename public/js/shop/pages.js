@@ -5,7 +5,7 @@ function home(){
   const why=[["oven","Freshly baked","Every batch is baked the same day it's delivered, so your cookies arrive soft, warm and fragrant."],["wheat","Quality ingredients","Real butter, real chocolate and simple pantry ingredients. Nothing we wouldn't serve at home."],["heart","Made with love","Small batches, shaped by hand and checked one by one before they leave the kitchen."],["box","Carefully packaged","Sturdy, pretty boxes that keep every cookie in one piece, ready to share or gift."]];
   const reviews=[["The cookie dough pan arrived still warm. We ate the whole thing with spoons before anyone thought to take a photo.","Cookie Dough Pan"],["Ordered a box for my daughter's birthday. The packaging was so cute and every cookie was soft in the middle.","The Loki Box"],["The Kinder cookie is dangerous. I keep telling myself I'll save one for later and it never happens.","Kinder Cookie"]];
   const tiles=[["prod-skillet-a","Cookie dough pan with melted chocolate"],["loki-giggle","Loki giggling with cookie crumbs",1],["prod-sprinkle-b","Birthday cake sprinkle cookies"],["prod-chunk-b","Chocolate chunk cookies, one broken open"],["loki-thumbs","Loki giving a thumbs up",1],["prod-chunk-a","Stacked chocolate cookies"]];
-  return `
+  return `${christmasOn()?christmasHome():`
 <section class="relative overflow-hidden">
   <div aria-hidden="true" class="pointer-events-none absolute -right-40 top-10 size-[44rem] rounded-full bg-[radial-gradient(circle,#f3dcc0_0%,transparent_65%)]"></div>
   ${wrap(`<div class="animate-fade-up">
@@ -24,7 +24,7 @@ function home(){
       <div class="absolute -right-2 top-8 rotate-3 rounded-3xl bg-milk px-5 py-4 shadow-lift sm:-right-6"><p class="text-xs font-bold text-caramel-deep">Out of the oven</p><p class="font-serif text-lg font-semibold leading-tight text-choco">Cookie Dough Pan</p></div>
       <div class="absolute bottom-6 right-5 flex items-center gap-2 rounded-full bg-cocoa/85 px-4 py-2 text-sm font-semibold text-milk backdrop-blur">${ic("heart",16,"text-caramel")}Warm melted chocolate treats</div>
     </div>`,"relative grid items-center gap-12 pb-16 pt-8 sm:pt-12 lg:grid-cols-[1.02fr_1fr] lg:gap-10 lg:pb-24 lg:pt-14")}
-</section>
+</section>`}
 
 ${wrap(`<a href="#cookies" data-reveal class="group relative block aspect-[16/7] overflow-hidden rounded-[2.5rem] shadow-lift sm:aspect-[3/1]">
   <img src="images/photo-spread-b.webp" alt="Chocolate chunk cookies, a cookie dough pan and birthday cake cookies on a wooden board" class="absolute inset-0 h-full w-full object-cover transition duration-1000 group-hover:scale-[1.03]">
@@ -72,7 +72,7 @@ function cookies(){
   wrap(`<div class="sticky top-[4.5rem] z-30 -mx-5 bg-cream/90 px-5 py-3 backdrop-blur-md sm:mx-0 sm:px-0"><div role="group" aria-label="Filter by category" class="noscroll flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
   ${chips.map(([s,l,n])=>`<button type="button" data-filter="${s}" aria-pressed="${filter===s}" class="flex min-h-11 shrink-0 items-center gap-2 rounded-full px-5 font-semibold transition ${filter===s?"bg-choco text-milk shadow-soft":"bg-milk text-choco ring-1 ring-beige hover:ring-caramel"}">${l}<span class="text-xs ${filter===s?"text-milk/70":"text-choco/50"}">${n}</span></button>`).join("")}</div></div>
   <div class="mt-8 space-y-16">${cats.map(c=>{const items=DATA.products.filter(p=>p.category===c.slug);return `<section aria-labelledby="cat-${c.slug}"><div class="mb-6 flex flex-wrap items-end justify-between gap-2"><div><h2 id="cat-${c.slug}" class="text-3xl sm:text-4xl">${c.name}</h2><p class="mt-2 max-w-xl text-choco/75">${c.description}</p></div><p class="text-sm font-semibold text-choco/55">${items.length} ${items.length===1?"item":"items"}</p></div>
-  <div class="lk-pgrid grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${items.map((p,i)=>card(p,{cta:"Details",d:i*70})).join("")}</div></section>`}).join("")}</div>`,"pb-24 pt-6");
+  ${c.slug===XMAS?christmasCards():`<div class="lk-pgrid grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${items.map((p,i)=>card(p,{cta:"Details",d:i*70})).join("")}</div>`}</section>`}).join("")}</div>`,"pb-24 pt-6");
 }
 
 let sel={};

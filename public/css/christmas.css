@@ -1,0 +1,40 @@
+/* Christmas look (js/shop/christmas.js): gingerbread house hero, box offers, string lights. */
+.xm-hero{position:relative;overflow:hidden;background:linear-gradient(#8f1d22,#c43a34);color:var(--color-milk);text-align:center}
+#xm-snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.xm-lights{position:relative;z-index:3;display:flex;height:58px;overflow:hidden;pointer-events:none}
+.xm-lights svg{flex:none;width:180px;height:58px}
+.xm-hero .xm-lights{background:linear-gradient(#6d1318 7px,transparent 7px)}
+.xm-bulb{animation:xm-blink 2.4s infinite}
+@keyframes xm-blink{0%,45%,100%{opacity:1}60%,85%{opacity:.4}}
+.xm-hill{position:absolute;left:0;bottom:-1px;width:100%;height:170px}
+.xm-copy{position:relative;z-index:3;max-width:64rem;margin:0 auto;padding:1.25rem 1.25rem 0}
+.xm-copy h1{color:inherit;font-size:clamp(2.5rem,4.7vw,3.75rem);line-height:1.05}
+.xm-copy p{max-width:30em;margin:.8rem auto 1.2rem;font-size:1.19rem;color:#ffe3d6}
+.xm-go{display:inline-flex;align-items:center;min-height:3.4rem;padding:0 1.8rem;border-radius:999px;background:var(--color-milk);color:#8f1d22;font-weight:800;transition:transform .3s}
+.xm-go:hover{transform:translateY(-2px)}
+.xm-stage{position:relative;z-index:1;max-width:900px;margin:.75rem auto 0}
+.xm-stage svg{display:block;width:100%;height:auto;overflow:visible}
+.xm-sway{transform-box:fill-box;animation:xm-sway 3s ease-in-out infinite alternate}
+@keyframes xm-sway{from{transform:rotate(-5deg)}to{transform:rotate(7deg)}}
+.xm-hop{animation:xm-hop 1.9s ease-in-out infinite}
+@keyframes xm-hop{0%,60%,100%{transform:translateY(0)}80%{transform:translateY(-16px)}}
+.xm-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.25rem;margin-top:4.5rem}
+.xm-card{position:relative;display:flex;flex-direction:column;padding:0 1.25rem 1.25rem;border-radius:1.6rem;background:#8a4b22;color:var(--color-milk)}
+.xm-icing{position:absolute;left:0;top:-1px;width:100%;height:34px}
+.xm-pic{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:center;height:150px;margin-top:-42px}
+.xm-pic img{max-height:150px;max-width:100%;object-fit:contain;filter:drop-shadow(0 10px 10px #0004)}
+.xm-pic img+img{width:42%;margin-left:-16%}
+.xm-card h3{margin-top:1rem;font-size:1.55rem;line-height:1.1;color:inherit}
+.xm-card>p:not([class]){flex:1;margin:.5rem 0 .9rem}
+.xm-price b{font:600 1.9rem/1.1 var(--font-serif);color:#ffe08a;white-space:nowrap}
+.xm-price s{margin-left:.4rem;white-space:nowrap;opacity:.85}
+.xm-save{min-height:1.5em;margin:.2rem 0 .9rem;font-weight:800}
+.xm-card button{min-height:2.9rem;border-radius:999px;background:var(--color-milk);color:#6d1318;font-weight:800;transition:background-color .2s}
+.xm-card button:hover:not(:disabled){background:#ffe3d6}
+.xm-card button:disabled{opacity:.6;cursor:default}
+.xm-card :focus-visible,.xm-go:focus-visible{outline:3px solid #ffd257;outline-offset:3px}
+@media (max-width:1100px){.xm-cards{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:4.2rem}}
+@media (max-width:760px){.xm-hill{height:110px}.xm-copy p{font-size:1.06rem}.xm-stage{width:150%;margin-left:-25%}}
+@media (max-width:560px){.xm-cards{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.xm-bulb,.xm-sway,.xm-hop{animation:none}}
+#xm-offers{scroll-margin-top:1rem}

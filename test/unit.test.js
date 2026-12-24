@@ -49,3 +49,29 @@ test("shared pricing maths", () => {
   assert.equal(q.deliveryMinor, 0);
   assert.equal(q.totalMinor, 8000);
 });
+
+test("seasonal products stay on the menu through their last day", () => {
+  const boxes = CATALOG.products.filter(p => p.category === "christmas-boxes");
+  assert.equal(boxes.length, 4);
+  for (const b of boxes) {
+    assert.equal(CATALOG.onMenu(b, "2027-01-07"), true);
+    assert.equal(CATALOG.onMenu(b, "2027-01-08"), false);
+  }
+  assert.equal(CATALOG.onMenu(CATALOG.products[0], "2030-01-01"), true);
+});
+
+test("each Christmas box costs less than its contents bought one by one", () => {
+  for (const b of CATALOG.products.filter(p => p.contents)) {
+    const apart = b.contents.reduce((s, c) => s + CATALOG.products.find(p => p.slug === c.slug).variants.find(v => v.id === c.variant).priceMinor * c.qty, 0);
+    assert.ok(b.variants[0].priceMinor < apart, b.name);
+  }
+});
+
+test("LOKI20 skips the Christmas boxes", () => {
+  const PRICING = require("../public/js/pricing.js");
+  const promo = require("../config/promos.js").codes.find(p => p.code === "LOKI20");
+  const lines = [{ slug: "snowman-box", category: "christmas-boxes", lineMinor: 29900 }, { slug: "loki-classic", category: "classic", lineMinor: 7500 }];
+  const q = PRICING.quote({ lines, promos: [promo], method: "pickup", delivery: CATALOG.delivery });
+  assert.equal(q.discountMinor, 1500);
+  assert.equal(q.totalMinor, 35900);
+});
