@@ -3,7 +3,6 @@
 function home(){
   const best=DATA.products.filter(p=>p.bestSeller).slice(0,4);
   const why=[["oven","Freshly baked","Every batch is baked the same day it's delivered, so your cookies arrive soft, warm and fragrant."],["wheat","Quality ingredients","Real butter, real chocolate and simple pantry ingredients. Nothing we wouldn't serve at home."],["heart","Made with love","Small batches, shaped by hand and checked one by one before they leave the kitchen."],["box","Carefully packaged","Sturdy, pretty boxes that keep every cookie in one piece, ready to share or gift."]];
-  const reviews=[["The cookie dough pan arrived still warm. We ate the whole thing with spoons before anyone thought to take a photo.","Cookie Dough Pan"],["Ordered a box for my daughter's birthday. The packaging was so cute and every cookie was soft in the middle.","The Loki Box"],["The Kinder cookie is dangerous. I keep telling myself I'll save one for later and it never happens.","Kinder Cookie"]];
   const tiles=[["prod-skillet-a","Cookie dough pan with melted chocolate"],["loki-giggle","Loki giggling with cookie crumbs",1],["prod-sprinkle-b","Birthday cake sprinkle cookies"],["prod-chunk-b","Chocolate chunk cookies, one broken open"],["loki-thumbs","Loki giving a thumbs up",1],["prod-chunk-a","Stacked chocolate cookies"]];
   return `${christmasOn()?christmasHome():`
 <section class="relative overflow-hidden">
@@ -33,8 +32,7 @@ ${wrap(`<a href="#cookies" data-reveal class="group relative block aspect-[16/7]
 <section class="py-20 sm:py-24" aria-labelledby="best-sellers">${wrap(`
   <div class="flex flex-wrap items-end justify-between gap-6">${heading("Most loved",'<span id="best-sellers">Our best sellers</span>',"The cookies our customers come back for again and again.")}
   ${btn("#cookies","View all cookies "+ic("arrow",18),"ghost","px-4")}</div>
-  <div class="lk-pgrid mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">${best.map((p,i)=>card(p,{sizes:false,d:i*80})).join("")}</div>
-  ${demo("Demo products and prices, to be replaced with the real menu","mt-8")}`)}</section>
+  <div class="lk-pgrid mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">${best.map((p,i)=>card(p,{sizes:false,d:i*80})).join("")}</div>`)}</section>
 
 <section class="relative overflow-hidden bg-beige/60 py-20 sm:py-28" aria-labelledby="brand-story"><div aria-hidden="true" class="bg-dots absolute inset-0 opacity-60"></div>
 ${wrap(`<div data-reveal class="relative mx-auto w-full max-w-md"><div class="aspect-square rounded-full bg-cream shadow-lift ring-8 ring-milk/70"></div><img src="images/loki-tray.webp" alt="Loki proudly holding a tray of freshly baked cookies" class="absolute inset-x-[6%] bottom-0 w-[88%]"></div>
@@ -45,22 +43,16 @@ ${wrap(`<div data-reveal class="relative mx-auto w-full max-w-md"><div class="as
 <section class="py-20 sm:py-28" aria-labelledby="why-us">${wrap(`${heading("Why Loki's",'<span id="why-us">Little details, big difference</span>',"",true)}
   <ul class="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">${why.map(([i,t,x],n)=>`<li data-reveal style="--d:${n*80}ms" class="rounded-[1.75rem] bg-milk p-7 shadow-soft ring-1 ring-choco/5 transition duration-500 hover:-translate-y-1 hover:shadow-lift"><span class="grid size-14 place-items-center rounded-2xl bg-cream text-caramel-deep ring-1 ring-beige">${ic(i,28)}</span><h3 class="mt-6 text-2xl">${t}</h3><p class="mt-2 text-choco/75">${x}</p></li>`).join("")}</ul>`)}</section>
 
-<section class="bg-choco py-20 text-milk sm:py-28" aria-labelledby="testimonials">${wrap(`
-  <div data-reveal class="flex flex-wrap items-end justify-between gap-6"><div class="max-w-2xl"><p class="mb-3 font-serif text-lg italic text-caramel">Kind words</p><h2 id="testimonials" class="text-[2.1rem] !text-milk sm:text-5xl">Happy people, empty boxes</h2></div>
-  <p class="rounded-full bg-white/10 px-3 py-1 text-[0.8rem] font-semibold text-milk/80">Sample reviews, replace with real customer reviews before launch</p></div>
-  <ul class="mt-12 grid gap-6 md:grid-cols-3">${reviews.map(([q,d],i)=>`<li data-reveal style="--d:${i*90}ms" class="flex flex-col rounded-[1.75rem] bg-cocoa/60 p-7 ring-1 ring-white/10"><div class="flex gap-1 text-caramel" aria-label="5 out of 5">${ic("cookie",18).repeat(5)}</div><blockquote class="mt-5 flex-1 font-serif text-xl leading-relaxed text-milk [font-variation-settings:'SOFT'_100]">“${q}”</blockquote><p class="mt-6 text-sm text-milk/65">Sample review · ${d}</p></li>`).join("")}</ul>`)}</section>
-
 <section class="py-20 sm:py-28" aria-labelledby="instagram">${wrap(`
   <div class="flex flex-wrap items-end justify-between gap-6">${heading("@"+SITE.ig,'<span id="instagram">Follow the crumbs</span>',"New flavours, behind-the-scenes bakes and lots of melted chocolate.")}
   ${btn(IG,ic("instagram",20)+" Follow on Instagram","secondary","",true)}</div>
-  <ul class="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">${tiles.map(([s,a,il],i)=>`<li data-reveal style="--d:${i*60}ms"><a href="${IG}" target="_blank" rel="noopener noreferrer" class="group relative block aspect-square overflow-hidden rounded-3xl bg-beige"><img src="images/${s}.webp" alt="${a}" loading="lazy" class="absolute inset-0 h-full w-full transition duration-700 group-hover:scale-105 ${il?"object-contain p-3":"object-cover"}"><span class="absolute inset-0 grid place-items-center bg-cocoa/0 text-milk opacity-0 transition group-hover:bg-cocoa/40 group-hover:opacity-100">${ic("instagram",30)}</span></a></li>`).join("")}</ul>
-  ${demo("Instagram handle is a placeholder","mt-6")}`)}</section>
+  <ul class="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">${tiles.map(([s,a,il],i)=>`<li data-reveal style="--d:${i*60}ms"><a href="${IG}" target="_blank" rel="noopener noreferrer" class="group relative block aspect-square overflow-hidden rounded-3xl bg-beige"><img src="images/${s}.webp" alt="${a}" loading="lazy" class="absolute inset-0 h-full w-full transition duration-700 group-hover:scale-105 ${il?"object-contain p-3":"object-cover"}"><span class="absolute inset-0 grid place-items-center bg-cocoa/0 text-milk opacity-0 transition group-hover:bg-cocoa/40 group-hover:opacity-100">${ic("instagram",30)}</span></a></li>`).join("")}</ul>`)}</section>
 
 <section class="pb-20 sm:pb-28" aria-labelledby="promo">${wrap(`<div data-reveal class="relative overflow-hidden rounded-[2.5rem] bg-cocoa px-7 py-12 text-milk sm:px-14 sm:py-16">
   <div aria-hidden="true" class="absolute -right-24 -top-24 size-96 rounded-full bg-caramel/25 blur-2xl"></div>
-  <div class="relative grid items-center gap-8 md:grid-cols-[1.4fr_1fr]"><div><p class="font-serif text-lg italic text-caramel">This week only</p><h2 id="promo" class="mt-2 text-4xl !text-milk sm:text-5xl">${freeHead()}</h2>
+  <div class="relative grid items-center gap-8 md:grid-cols-[1.4fr_1fr]"><div><p class="font-serif text-lg italic text-caramel">A little treat from us</p><h2 id="promo" class="mt-2 text-4xl !text-milk sm:text-5xl">${freeHead()}</h2>
   <p class="mt-4 max-w-lg text-lg text-milk/80">Treat the whole family to a Party Box or build your own Loki Box. We'll bring it warm, on us.</p>
-  <div class="mt-8 flex flex-wrap items-center gap-4">${btn("#cookies-boxes","Shop cookie boxes "+ic("arrow",18),"caramel")}<span class="text-sm text-milk/60">Demo offer, set real promotions in Phase 3</span></div></div>
+  <div class="mt-8 flex flex-wrap items-center gap-4">${btn("#cookies-boxes","Shop cookie boxes "+ic("arrow",18),"caramel")}</div></div>
   <img src="images/loki-cheer.webp" alt="Loki cheering with a cookie held high" loading="lazy" class="mx-auto w-56 sm:w-72 md:-mb-16 md:w-full md:max-w-xs"></div></div>`)}</section>`;
 }
 
@@ -68,7 +60,7 @@ let filter="all";
 function cookies(){
   const chips=[["all","All cookies",DATA.products.length],...DATA.categories.map(c=>[c.slug,c.name,DATA.products.filter(p=>p.category===c.slug).length])];
   const cats=filter==="all"?DATA.categories:DATA.categories.filter(c=>c.slug===filter);
-  return pageHeader("The menu","Our Cookies","Baked fresh in small batches every day. Pick a favourite, try something new, or fill a box with a little of everything.","images/loki-thumbs.webp","Loki giving a thumbs up while holding a cookie",demo("Sample catalog: names from the brand menu, all prices and details are demo content","mt-6"))+
+  return pageHeader("The menu","Our Cookies","Baked fresh in small batches every day. Pick a favourite, try something new, or fill a box with a little of everything.","images/loki-thumbs.webp","Loki giving a thumbs up while holding a cookie")+
   wrap(`<div class="sticky top-[4.5rem] z-30 -mx-5 bg-cream/90 px-5 py-3 backdrop-blur-md sm:mx-0 sm:px-0"><div role="group" aria-label="Filter by category" class="noscroll flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
   ${chips.map(([s,l,n])=>`<button type="button" data-filter="${s}" aria-pressed="${filter===s}" class="flex min-h-11 shrink-0 items-center gap-2 rounded-full px-5 font-semibold transition ${filter===s?"bg-choco text-milk shadow-soft":"bg-milk text-choco ring-1 ring-beige hover:ring-caramel"}">${l}<span class="text-xs ${filter===s?"text-milk/70":"text-choco/50"}">${n}</span></button>`).join("")}</div></div>
   <div class="mt-8 space-y-16">${cats.map(c=>{const items=DATA.products.filter(p=>p.category===c.slug);return `<section aria-labelledby="cat-${c.slug}"><div class="mb-6 flex flex-wrap items-end justify-between gap-2"><div><h2 id="cat-${c.slug}" class="text-3xl sm:text-4xl">${c.name}</h2><p class="mt-2 max-w-xl text-choco/75">${c.description}</p></div><p class="text-sm font-semibold text-choco/55">${items.length} ${items.length===1?"item":"items"}</p></div>
@@ -108,7 +100,6 @@ function product(p){
         ${det("Allergens",`<div class="mt-3 space-y-3 text-choco/80"><p><span class="font-semibold text-choco">Contains: </span>${p.allergens.map(esc).join(", ")}.</p><p><span class="font-semibold text-choco">May contain: </span>${p.mayContain.map(esc).join(", ")} (made in a kitchen that handles these).</p></div>`,true)}
         ${det("Storage & freshness",'<p class="mt-3 text-choco/80">Best enjoyed within 3 days. Keep in an airtight container at room temperature, and warm for 10 seconds in the microwave for that fresh-from-the-oven melt.</p>')}
       </div>
-      ${demo("Demo ingredients and allergen info, must be confirmed against the real recipes before launch","mt-5")}
     </div></div>`,"pb-20 pt-6 sm:pt-10")+
   `<section class="bg-beige/50 py-20" aria-labelledby="related">${wrap(`${heading("You might also love",'<span id="related">More from the oven</span>')}<div class="lk-pgrid mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">${related.map((x,i)=>card(x,{d:i*80})).join("")}</div>`)}</section>`;
 }
@@ -116,7 +107,7 @@ function product(p){
 function about(){
   const ch=[["It started at home","A home oven, a well-loved baking tray and a recipe tested again and again until the edges were crisp and the centre stayed gooey.","loki-think","Loki thinking about the perfect cookie"],["Friends asked for more","Cookies shared with family and friends turned into requests, then into orders. Every box went out with the same care as the first batch.","loki-giggle","Loki laughing with cookie crumbs on her cheeks"],["Loki's Cookies was born","Today we bake fresh every day and deliver warm, happy boxes across the city, still by hand, still in small batches.","loki-wave","Loki waving hello with a cookie in hand"]];
   const ph=[["oven","Fresh, never frozen","We bake to order each day so every cookie reaches you at its best."],["wheat","Honest ingredients","Real butter, real chocolate, real vanilla. If we wouldn't eat it, it doesn't go in."],["heart","Joy in every box","From the first bite to the last crumb, we want our cookies to feel like a hug."]];
-  return pageHeader("About Loki's Cookies","Baked with love, shared with happiness","We're a small, homemade cookie brand with a big soft spot for warm, melted chocolate.","images/loki-wave.webp","Loki waving hello",demo("Draft story, edit with the real details before launch","mt-6"))+
+  return pageHeader("About Loki's Cookies","Baked with love, shared with happiness","We're a small, homemade cookie brand with a big soft spot for warm, melted chocolate.","images/loki-wave.webp","Loki waving hello")+
   `<section class="py-20 sm:py-28">${wrap(`${heading("How it started","From one tray to a lot of happy people")}<ol class="mt-14 grid gap-6 md:grid-cols-3">${ch.map(([t,x,im,a],i)=>`<li data-reveal style="--d:${i*100}ms" class="overflow-hidden rounded-[1.75rem] bg-milk shadow-soft ring-1 ring-choco/5"><div class="relative aspect-[4/3] bg-[radial-gradient(circle_at_50%_45%,#f7e7d3,#e8d2b6)]"><img src="images/${im}.webp" alt="${a}" loading="lazy" class="absolute inset-0 h-full w-full object-contain p-6"><span class="absolute left-5 top-5 grid size-10 place-items-center rounded-full bg-choco font-serif text-lg text-milk">${i+1}</span></div><div class="p-7"><h3 class="text-2xl">${t}</h3><p class="mt-2 text-choco/75">${x}</p></div></li>`).join("")}</ol>`)}</section>
   <section class="bg-choco py-20 text-milk sm:py-28">${wrap(`<div data-reveal><p class="font-serif text-lg italic text-caramel">Our philosophy</p><h2 class="mt-3 text-4xl !text-milk sm:text-5xl">A cookie should make you smile before the first bite</h2><p class="mt-6 text-lg text-milk/80">We keep things simple: great ingredients, patient baking and a lot of heart. No shortcuts, no compromises on the chocolate.</p></div>
   <ul class="grid gap-4">${ph.map(([i,t,x],n)=>`<li data-reveal style="--d:${n*90}ms" class="flex gap-5 rounded-[1.5rem] bg-cocoa/60 p-6 ring-1 ring-white/10"><span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-caramel text-cocoa">${ic(i,24)}</span><div><h3 class="text-xl !text-milk">${t}</h3><p class="mt-1 text-milk/75">${x}</p></div></li>`).join("")}</ul>`,"grid items-center gap-12 lg:grid-cols-[1fr_1.1fr]")}</section>
@@ -147,7 +138,6 @@ function contact(){
     <div data-reveal class="overflow-hidden rounded-[1.75rem] bg-milk shadow-soft ring-1 ring-choco/5">${mapEmbed()}<a href="https://www.google.com/maps/search/?api=1&query=Alexandria%2C%20Egypt" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 p-4 font-semibold text-choco hover:text-caramel-deep">${ic("pin",18,"text-caramel")}We deliver across ${esc(SITE.map.label)}</a></div>
     <div data-reveal class="rounded-[1.75rem] bg-choco p-6 text-milk shadow-soft sm:p-7"><div class="flex items-center gap-3">${ic("clock",22,"text-caramel")}<h2 class="text-2xl !text-milk">Business hours</h2></div><dl class="mt-4 divide-y divide-white/10">${SITE.hours.map(([d,t])=>`<div class="flex justify-between gap-4 py-3"><dt class="text-milk/80">${d}</dt><dd class="font-semibold">${t}</dd></div>`).join("")}</dl></div>
     <div data-reveal class="relative overflow-hidden rounded-[1.75rem] bg-beige/70 p-6 sm:p-7"><p class="max-w-[60%] font-serif text-xl text-choco [font-variation-settings:'SOFT'_100]">Custom boxes for birthdays, offices and events, just ask!</p><img src="images/loki-tray.webp" alt="" class="absolute -bottom-6 -right-2 w-36"></div>
-    ${demo("Instagram handle and hours are still placeholders")}
   </aside>`,"grid gap-8 py-16 sm:py-20 lg:grid-cols-[1.25fr_1fr]");
 }
 
@@ -159,7 +149,7 @@ function footer(){
     <p class="mt-5 max-w-xs">${SITE.tagline}. Small-batch cookies baked fresh every day and delivered warm to your door.</p>
     <div class="mt-6 flex gap-3"><a href="${IG}" target="_blank" rel="noopener noreferrer" class="grid size-11 place-items-center rounded-full bg-white/10 text-milk transition hover:bg-caramel hover:text-cocoa" aria-label="Instagram">${ic("instagram",20)}</a><a href="${wa("Hi Loki's Cookies!")}" target="_blank" rel="noopener noreferrer" class="grid size-11 place-items-center rounded-full bg-white/10 text-milk transition hover:bg-caramel hover:text-cocoa" aria-label="WhatsApp">${ic("whatsapp",20)}</a></div></div>
     ${col("Explore",NAV.map(([h,l])=>`<li><a href="#${h}" class="hover:text-caramel">${l}</a></li>`).join(""))}
-    ${col("Our cookies",DATA.categories.map(c=>`<li><a href="#cookies-${c.slug==="cookie-boxes"?"boxes":c.slug}" class="hover:text-caramel">${c.name}</a></li>`).join(""))}
+    ${col("Our cookies",DATA.categories.map(c=>`<li><a href="#cookies-${Object.keys(catHash).find(k=>catHash[k]===c.slug)||c.slug}" class="hover:text-caramel">${c.name}</a></li>`).join(""))}
     ${col("Contact",`<li class="flex gap-3">${ic("phone",20,"mt-0.5 shrink-0 text-caramel")}<span>${SITE.phone}</span></li><li class="flex gap-3">${ic("pin",20,"mt-0.5 shrink-0 text-caramel")}<span>${SITE.address}</span></li><li class="flex gap-3">${ic("clock",20,"mt-0.5 shrink-0 text-caramel")}<span>${SITE.hours.map(([d,t])=>`<span class="block">${d}: ${t}</span>`).join("")}</span></li>`)}`,"grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]")+
-  `<div class="border-t border-white/10">${wrap(`<p>© ${new Date().getFullYear()} Loki's Cookies. All rights reserved.</p><p>Instagram handle and hours are placeholders until confirmed.</p>`,"flex flex-col gap-2 py-6 text-sm text-milk/60 sm:flex-row sm:items-center sm:justify-between")}</div>`;
+  `<div class="border-t border-white/10">${wrap(`<p>© ${new Date().getFullYear()} Loki's Cookies. All rights reserved.</p>`,"flex flex-col gap-2 py-6 text-sm text-milk/60 sm:flex-row sm:items-center sm:justify-between")}</div>`;
 }

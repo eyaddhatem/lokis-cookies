@@ -39,8 +39,7 @@ function checkout(){
     <div id="co-alert" class="lk-alert" role="alert"></div>
     <button id="co-submit" type="submit" class="${BTN} ${V.primary} mt-5 w-full text-base"></button>
     <p class="lk-small mt-3 text-center">${ONLINE?"By placing your order you agree to pay on delivery or at pickup.":"This opens WhatsApp with your order ready to send."}</p>
-    ${ONLINE?`<div class="lk-or"><span>or</span></div><a id="co-wa" href="${wa()}" target="_blank" rel="noopener noreferrer" class="lk-wa-alt">${ic("whatsapp",20)} Order via WhatsApp instead</a><p class="lk-small mt-2 text-center">Opens WhatsApp with this order written out for you. It's only an order once we confirm it with you in the chat.</p>`:""}</div>
-    ${demo("Demo areas, fees and prices, to be replaced before launch","mt-4")}</aside></form>`,"pb-24 pt-8 sm:pt-10");
+    ${ONLINE?`<div class="lk-or"><span>or</span></div><a id="co-wa" href="${wa()}" target="_blank" rel="noopener noreferrer" class="lk-wa-alt">${ic("whatsapp",20)} Order via WhatsApp instead</a><p class="lk-small mt-2 text-center">Opens WhatsApp with this order written out for you. It's only an order once we confirm it with you in the chat.</p>`:""}</div></aside></form>`,"pb-24 pt-8 sm:pt-10");
 }
 function renderSummary(){
   const box=document.getElementById("co-summary"); if(!box)return;
