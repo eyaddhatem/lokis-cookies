@@ -2,7 +2,7 @@
 /* ---------- router ---------- */
 const main=document.getElementById("main"), loader=document.getElementById("loader");
 const TITLES={home:"Loki's Cookies | A Little Cookie, A Lot of Happiness",cookies:"Our Cookies | Loki's Cookies",about:"About Us | Loki's Cookies",contact:"Contact | Loki's Cookies",checkout:"Checkout | Loki's Cookies"};
-const catHash={classic:"classic","chocolate-lovers":"chocolate-lovers","special-editions":"special-editions",boxes:"cookie-boxes",seasonal:"seasonal"};
+const catHash={christmas:"christmas-boxes",classic:"classic","chocolate-lovers":"chocolate-lovers","special-editions":"special-editions",boxes:"cookie-boxes",seasonal:"seasonal"};
 let first=true;
 function route(){
   const h=(location.hash||"#home").slice(1);
@@ -18,10 +18,10 @@ function route(){
   else {html=notFound();section="";title="Not found | Loki's Cookies"}
   document.title=title||TITLES[section]||document.title;
   if(!first){loader.classList.remove("hidden");loader.animate([{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:300}).onfinish=()=>loader.classList.add("hidden")}
-  main.innerHTML=`<div class="animate-page-in">${html}</div>`;
+  main.innerHTML=`<div class="animate-page-in">${christmasOn()&&section!=="home"&&h!=="checkout"?christmasLights():""}${html}</div>`;
   if(!first)window.scrollTo({top:0,behavior:"instant"});
   first=false;
-  navs(section); closeMenu(); closeCart(false); reveal(); bind(); bindCheckout();
+  navs(section); closeMenu(); closeCart(false); reveal(); bind(); bindCheckout(); startSnow();
 }
 function navs(active){
   const d=NAV.map(([h,l])=>`<li><a href="#${h}" ${active===h?'aria-current="page"':""} class="relative rounded-full px-4 py-2 font-semibold transition-colors ${active===h?"text-choco":"text-choco/70 hover:text-choco"}">${l}<span aria-hidden="true" class="absolute inset-x-4 -bottom-0.5 h-0.5 origin-left rounded-full bg-caramel transition-transform duration-300 ${active===h?"scale-x-100":"scale-x-0"}"></span></a></li>`).join("");
@@ -93,4 +93,4 @@ route();
 /* Requests start here, once every script has loaded: their replies use functions from all of them. */
 if(ONLINE)fetch("api/menu").then(r=>r.ok?r.json():null).then(applyMenu).catch(()=>{});
 if(ONLINE)fetch("api/delivery").then(r=>r.ok?r.json():null).then(applyDelivery).catch(()=>{});
-if(promo&&ONLINE)fetch("api/promo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:promo.code})}).then(async r=>{if(r.status===422){const j=await r.json().catch(()=>({}));dropPromo(j.error)}}).catch(()=>{});
+if(promo&&ONLINE)fetch("api/promo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:promo.code})}).then(async r=>{if(r.status===422){const j=await r.json().catch(()=>({}));dropPromo(j.error)}else if(r.ok&&promo){const j=await r.json();promo=j.promo;LS.set(PROMO_KEY,promo);refreshPromo()}}).catch(()=>{});

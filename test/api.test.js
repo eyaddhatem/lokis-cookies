@@ -34,7 +34,7 @@ test("health reports file storage", async () => {
 test("public menu and delivery settings", async () => {
   const menu = await srv.request("/api/menu");
   assert.equal(menu.status, 200);
-  assert.equal(menu.json.products.length, CATALOG.products.length);
+  assert.equal(menu.json.products.length, CATALOG.products.filter(p => CATALOG.onMenu(p, new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date()))).length);
   const dl = await srv.request("/api/delivery");
   assert.equal(dl.status, 200);
   assert.ok(dl.json.areas.some(a => a.id === area.id));

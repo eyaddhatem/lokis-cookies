@@ -4,6 +4,7 @@ const { CATALOG, D } = require("../catalog.js");
 const { settings } = require("../storage/index.js");
 const { HttpError } = require("../lib/http.js");
 const { str, slugify } = require("../lib/format.js");
+const { cairoNow } = require("./calendar.js");
 
 /* ---------- delivery areas and fees: catalog.js has the defaults, the kitchen dashboard can change them ----------
  * The dashboard saves one record (id "delivery") in the "settings" store: zones with a fee, areas with a zone and
@@ -49,7 +50,8 @@ async function deliverySettings() {
    The "menu" record is { products: { slug: { available, variants: { variantId: priceMinor } } } }. */
 async function menuSettings() {
   const st = await loadSettings(), rec = st.recs.get("menu") || null, saved = (rec && rec.products) || {};
-  const products = CATALOG.products.map(p => {
+  const today = cairoNow().date;
+  const products = CATALOG.products.filter(p => CATALOG.onMenu(p, today)).map(p => {
     const o = saved[p.slug] || {};
     return { ...p, available: typeof o.available === "boolean" ? o.available : p.available !== false,
       variants: p.variants.map(v => ({ ...v, defaultMinor: v.priceMinor, priceMinor: Number.isInteger(o.variants?.[v.id]) ? o.variants[v.id] : v.priceMinor })) };

@@ -14,7 +14,8 @@
  *   usageLimit         most orders that may use it (cancelled orders don't count); null = no limit
  *   minimumOrderMinor  smallest products subtotal, in piastres (20000 = EGP 200); 0 = none
  *   maxDiscountMinor   optional cap on the discount, in piastres; null = no cap
- *   eligible           "all", or { products: ["loki-classic"], categories: ["cookie-boxes"] }
+ *   eligible           "all", or { products: ["loki-classic"], categories: ["cookie-boxes"] } for only those,
+ *                      or { except: ["christmas-boxes"] } for everything outside those categories
  *   createdAt          when it was set up
  * usage_count isn't stored here: the server counts the saved orders that used the code.
  */
@@ -32,7 +33,7 @@ module.exports = {
       usageLimit: null,
       minimumOrderMinor: 0,
       maxDiscountMinor: null,
-      eligible: "all",
+      eligible: { except: ["christmas-boxes"] }, // the Christmas boxes are already reduced
       createdAt: "2026-12-14T00:00:00+02:00",
     },
   ],

@@ -10,6 +10,7 @@ const PROMO_MSG = {
   expired: "This promo code has expired.",
   notStarted: "This promo code isn't active yet.",
   usedUp: "This promo code has reached its usage limit.",
+  notForCart: "This promo code doesn't apply to the items in your cart.",
   stacking: "Only one promo code can be used per order.",
 };
 const normCode = v => (typeof v === "string" ? v.trim().toUpperCase().replace(/\s+/g, "").slice(0, 40) : "");

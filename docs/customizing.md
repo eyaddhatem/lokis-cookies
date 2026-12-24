@@ -32,9 +32,17 @@ Prices are in piastres: `7500` = EGP 75. Set `"available": false` on a product t
 
 `public/css/tailwind.css` is a prebuilt Tailwind file with no build step in this repo, so Tailwind classes that aren't already used somewhere won't work. Add new styles to `shop.css` instead.
 
+## Christmas
+
+The gingerbread house home page, the lights and the four boxes show until the `lastDay` of the `christmas-boxes` category in `public/js/catalog.js` (7 January 2027, Egypt time). After that the boxes leave the menu, the server refuses them and the normal home page returns, with no change needed.
+
+- **Last day:** change `lastDay` on the category and on each box.
+- **Box prices and sold out:** in the kitchen dashboard, like any other product. The crossed-out price adds up the box's `contents` at the current menu prices.
+- **Look and text:** `public/js/shop/christmas.js` and `public/css/christmas.css`.
+
 ## Promo codes
 
-Each code in `config/promos.js` has a discount (percentage or fixed), start and end dates (Egypt dates; the end date is the last day it works), an on/off switch, an optional minimum order, a usage limit and an optional cap. To add one, copy the `LOKI20` block and give it a new `id` and `code`. To stop a code early, set `isActive: false`.
+Each code in `config/promos.js` has a discount (percentage or fixed), start and end dates (Egypt dates; the end date is the last day it works), an on/off switch, an optional minimum order, a usage limit and an optional cap. `eligible` limits it to some products or categories, or leaves some out: `LOKI20` skips the Christmas boxes. To add one, copy the `LOKI20` block and give it a new `id` and `code`. To stop a code early, set `isActive: false`.
 
 Customers type the code in the cart or at checkout. The server checks it again when the order is placed and works out the discount itself. One code per order. Free delivery counts the subtotal after the discount.
 

@@ -1,5 +1,8 @@
 /* Shop details (phone, WhatsApp, hours, map) and small helpers used by every other shop script. */
 const DATA = window.LOKI_CATALOG;
+/* seasonal products leave the menu after their last day (Egypt date) */
+{const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ for(const k of ["products","categories"])DATA[k]=DATA[k].filter(x=>DATA.onMenu(x,today))}
 const SITE = {
   name:"Loki's Cookies", tagline:"Warm Melted Chocolate Treats",
   phone:"+20 155 280 9358", wa:"201552809358", ig:"lokiscookies", /* wa: WhatsApp number in international format, digits only (01552809358 = +20 155 280 9358) */

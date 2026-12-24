@@ -9,7 +9,7 @@ const { str, egp, normPhone, EMAIL_RE } = require("../lib/format.js");
 const { cairoNow, slotsFor, validDates } = require("../services/calendar.js");
 const { menuProducts, deliveryCfg } = require("../services/settings.js");
 const { priceCart } = require("../services/cart.js");
-const { normCode, findPromo, checkPromo, publicPromo, promoLabel, readPromoCodes } = require("../services/promos.js");
+const { PROMO_MSG, normCode, findPromo, checkPromo, publicPromo, promoLabel, readPromoCodes } = require("../services/promos.js");
 const { notify } = require("../services/notify.js");
 
 /* POST /api/promo { code, items }: checks a code and returns its rule so the page can show the discount.
@@ -23,7 +23,10 @@ async function validatePromo(req) {
   const orderList = p && p.usageLimit != null ? await orders.all() : null;
   const promo = checkPromo(b.code, { subtotalMinor: priced ? priced.subtotalMinor : null, orderList });
   const out = { ok: true, promo: publicPromo(promo), message: `Sweet! You've unlocked ${promoLabel(promo)} off your order.` };
-  if (priced) out.quote = PRICING.quote({ lines: priced.items, promos: [promo], method: "pickup", delivery: D });
+  if (priced) {
+    out.quote = PRICING.quote({ lines: priced.items, promos: [promo], method: "pickup", delivery: D });
+    if (!out.quote.promos[0].eligibleMinor) throw new HttpError(422, PROMO_MSG.notForCart, { errors: { promo: PROMO_MSG.notForCart }, reason: "not-eligible" });
+  }
   return out;
 }
 
