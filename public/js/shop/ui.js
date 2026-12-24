@@ -22,7 +22,6 @@ const BTN="inline-flex min-h-12 items-center justify-center gap-2 rounded-full p
 const V={primary:"bg-choco text-milk hover:bg-cocoa shadow-soft hover:shadow-lift",secondary:"border-2 border-choco/80 text-choco hover:bg-choco hover:text-milk",caramel:"bg-caramel text-cocoa hover:bg-[#b77a48] shadow-soft",ghost:"text-choco hover:bg-beige/60"};
 const btn=(href,label,v="primary",extra="",ext=false)=>`<a href="${href}" class="${BTN} ${V[v]} ${extra}" ${ext?'target="_blank" rel="noopener noreferrer"':""}>${label}</a>`;
 const wrap=(c,cls="")=>`<div class="mx-auto w-full max-w-7xl px-5 sm:px-8 ${cls}">${c}</div>`;
-const demo=(t,cls="")=>`<p class="inline-flex items-center gap-2 rounded-full bg-beige/70 px-3 py-1 text-[0.8rem] font-semibold text-choco/80 ${cls}"><span aria-hidden="true" class="size-1.5 rounded-full bg-caramel"></span>${t}</p>`;
 const heading=(k,t,intro,center)=>`<div data-reveal class="max-w-2xl ${center?"mx-auto text-center":""}">${k?`<p class="mb-3 font-serif text-lg italic text-caramel-deep">${k}</p>`:""}<h2 class="text-[2.1rem] sm:text-5xl">${t}</h2>${intro?`<p class="mt-4 text-lg text-choco/80">${intro}</p>`:""}</div>`;
 const badgeTone=b=>b==="Best seller"?"bg-choco text-milk":b==="New"?"bg-berry text-milk":"bg-caramel text-cocoa";
 const ILLU="bg-[radial-gradient(circle_at_50%_40%,#f7e7d3,#e8d2b6)]";

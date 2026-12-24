@@ -21,3 +21,7 @@ test("the shop page loads every shop script, main.js last", () => {
   assert.deepEqual([...loaded].sort(), fs.readdirSync(path.join(PUBLIC, "js", "shop")).sort());
   assert.equal(loaded.at(-1), "main.js");
 });
+
+test("the shop has no demo or sample text left", () => {
+  for (const f of fs.readdirSync(path.join(PUBLIC, "js", "shop"))) assert.doesNotMatch(read("js/shop/" + f), /\bdemo\b|sample review|before launch/i, f);
+});
