@@ -30,6 +30,24 @@ browser ──► /api/...  ──► src/app.js ──► src/router.js ──�
 
 `public/js/catalog.js` and `public/js/pricing.js` are loaded by both the browser and the server, so the live order summary and the saved order always use the same maths. The server always recalculates totals itself.
 
+## Shop scripts
+
+`public/js/shop/` holds the shop page, one file per part. They are plain scripts that share one scope, so `public/index.html` must load them in this order:
+
+| File | Contents |
+|---|---|
+| `site.js` | Shop details (`SITE`) and small helpers |
+| `ui.js` | Icons, buttons, product cards, page headers |
+| `pages.js` | Home, menu, product, about, contact, footer |
+| `cart.js` | Cart, totals, cart drawer, live menu and delivery settings |
+| `calendar.js` | Delivery and pickup days and time slots |
+| `checkout.js` | Checkout form and placing the order |
+| `promo.js` | Promo codes |
+| `confirmation.js` | Order received page |
+| `main.js` | Routing, header, forms, start-up. Loads last, and is the only file that sends requests while loading |
+
+They aren't ES modules because the page also has to work when opened as a local file.
+
 ## Storage
 
 The first one configured wins: Google Sheet (`GOOGLE_SHEET_URL`), then Upstash Redis, then JSON files in `data/`. Each `Store` keeps a cached copy, queues writes so two orders can't clash, and sends only records that changed. On Vercel, many short-lived copies of the server run at once, so orders and messages are re-read on every request and settings at most every 30 seconds.

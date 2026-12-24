@@ -25,7 +25,7 @@ Vercel's free Hobby plan is meant for non-commercial sites. Upgrade to Pro if th
 
 ## 3. Check it
 
-- `https://lokis-cookies.vercel.app/api/health` should say `"storage":"google-sheet"`. `"files"` means the Sheet settings are missing.
+- `https://www.lokiscookies.com/api/health` should say `"storage":"google-sheet"`. `"files"` means the Sheet settings are missing.
 - Place a test order and look for it in the Sheet and the dashboard.
 
 ## Other options

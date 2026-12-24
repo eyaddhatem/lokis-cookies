@@ -2,9 +2,18 @@
 
 Online shop and kitchen dashboard for **Loki's Cookies**, a delivery-only cookie kitchen in Alexandria, Egypt.
 
-**Live site:** https://lokis-cookies.vercel.app · **Kitchen dashboard:** [/admin.html](https://lokis-cookies.vercel.app/admin.html)
+**Live site:** https://www.lokiscookies.com · **Kitchen dashboard:** [/admin.html](https://www.lokiscookies.com/admin.html)
 
 [![CI](https://github.com/eyaddhatem/lokis-cookies/actions/workflows/ci.yml/badge.svg)](https://github.com/eyaddhatem/lokis-cookies/actions/workflows/ci.yml)
+
+![The shop's home page](docs/images/shop.webp)
+
+<details>
+<summary>Kitchen dashboard (demo orders)</summary>
+
+![Kitchen dashboard with a list of demo orders](docs/images/dashboard.webp)
+
+</details>
 
 ## What it does
 
@@ -46,9 +55,10 @@ lokis-cookies/
 │   ├── index.html          Shop
 │   ├── admin.html          Kitchen dashboard
 │   ├── css/                tailwind.css (prebuilt) · shop.css · admin.css
-│   ├── js/                 catalog.js + pricing.js (shared with the server) · shop.js · admin.js
+│   ├── js/                 catalog.js + pricing.js (shared with the server) · shop/ (one file per part of the shop) · admin.js
 │   ├── images/ fonts/
 ├── google-sheet/Code.gs    Apps Script to paste into the Google Sheet
+├── scripts/                check-syntax.js (npm run check)
 ├── test/                   Automated tests (node --test)
 ├── docs/                   Guides (see below)
 ├── START-HERE.bat          One-click start on Windows
@@ -63,6 +73,7 @@ lokis-cookies/
 | [Deployment](docs/deployment.md) | Vercel + Google Sheet, checking it works, other hosts |
 | [Changing the shop](docs/customizing.md) | Menu, prices, delivery areas, promo codes, pickup, WhatsApp |
 | [How it works](docs/architecture.md) | Code layout, request flow, storage, security |
+| [Contributing](CONTRIBUTING.md) | Making a change, checks to run, house rules |
 
 ## License
 
