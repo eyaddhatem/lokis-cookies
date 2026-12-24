@@ -22,8 +22,9 @@ After a change, push to `main` (Vercel redeploys) or restart the server locally.
 | Pickup on/off, location, hours, instructions | `public/js/catalog.js` → `delivery.pickup` |
 | Payment options | `public/js/catalog.js` → `delivery.payments` |
 | Promo codes | `config/promos.js` |
-| WhatsApp number, phone, Instagram | `SITE` at the top of `public/js/shop.js` (`wa` is international format, digits only) |
-| Page text and layout | `public/index.html`, `public/js/shop.js` |
+| WhatsApp number, phone, Instagram | `SITE` at the top of `public/js/shop/site.js` (`wa` is international format, digits only) |
+| Page text and layout | `public/index.html`, `public/js/shop/pages.js` |
+| Browser title, link preview text and image | top of `public/index.html`, `public/images/share.jpg` (1200 × 630) |
 | Styles | `public/css/shop.css` (shop), `public/css/admin.css` (dashboard) |
 | Order maths (discounts, delivery fee, totals) | `public/js/pricing.js` |
 

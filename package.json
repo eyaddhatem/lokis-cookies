@@ -8,8 +8,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test test/api.test.js test/unit.test.js",
-    "check": "node -e \"const fs=require('fs'),p=require('path'),{execFileSync:x}=require('child_process');const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(p.join(d,e.name)):e.name.endsWith('.js')?[p.join(d,e.name)]:[]);for(const f of ['server.js',...walk('api'),...walk('src'),...walk('config'),...walk('public/js'),...walk('test')])x(process.execPath,['--check',f],{stdio:'inherit'});console.log('Syntax OK')\""
+    "test": "node --test test/api.test.js test/pages.test.js test/unit.test.js",
+    "check": "node scripts/check-syntax.js"
   },
   "engines": {
     "node": ">=18"

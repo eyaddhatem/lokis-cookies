@@ -3,8 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Loki's Cookies website preview</title>
-<meta name="description" content="Freshly baked, gooey, homemade cookies from Loki's Cookies.">
+<title>Loki's Cookies | A Little Cookie, A Lot of Happiness</title>
+<meta name="description" content="Freshly baked, gooey, homemade cookies from Loki's Cookies, delivered across Alexandria.">
+<link rel="canonical" href="https://lokis-cookies.vercel.app/">
+<link rel="icon" type="image/png" href="images/favicon.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<!-- Link preview on WhatsApp, Instagram and Facebook. Change the address here if the shop gets its own domain. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Loki's Cookies">
+<meta property="og:title" content="Loki's Cookies | A Little Cookie, A Lot of Happiness">
+<meta property="og:description" content="Freshly baked, gooey, homemade cookies from Loki's Cookies, delivered across Alexandria.">
+<meta property="og:url" content="https://lokis-cookies.vercel.app/">
+<meta property="og:image" content="https://lokis-cookies.vercel.app/images/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/fraunces-latin-soft-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/tailwind.css">
 <link rel="stylesheet" href="css/shop.css">
@@ -52,6 +65,15 @@
 
 <script src="js/catalog.js"></script>
 <script src="js/pricing.js"></script>
-<script src="js/shop.js"></script>
+<!-- The shop, in load order: each script uses the ones above it -->
+<script src="js/shop/site.js"></script>
+<script src="js/shop/ui.js"></script>
+<script src="js/shop/pages.js"></script>
+<script src="js/shop/cart.js"></script>
+<script src="js/shop/calendar.js"></script>
+<script src="js/shop/checkout.js"></script>
+<script src="js/shop/promo.js"></script>
+<script src="js/shop/confirmation.js"></script>
+<script src="js/shop/main.js"></script>
 </body>
 </html>
