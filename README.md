@@ -2,7 +2,7 @@
 
 Online shop and kitchen dashboard for **Loki's Cookies**, a delivery-only cookie kitchen in Alexandria, Egypt.
 
-**Live site:** https://lokis-cookies.vercel.app · **Kitchen dashboard:** [/admin.html](https://lokis-cookies.vercel.app/admin.html)
+**Live site:** https://www.lokiscookies.com · **Kitchen dashboard:** [/admin.html](https://www.lokiscookies.com/admin.html)
 
 [![CI](https://github.com/eyaddhatem/lokis-cookies/actions/workflows/ci.yml/badge.svg)](https://github.com/eyaddhatem/lokis-cookies/actions/workflows/ci.yml)
 
